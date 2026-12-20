@@ -64,6 +64,7 @@ export type Action = {
   command: "add" | "edit" | "remove";
   size: number;
   picture?: string;
+  signature?: boolean;
   font?:string;
 };
 function bookmarks(doc: PDFDocument, page: number, a: Action) {

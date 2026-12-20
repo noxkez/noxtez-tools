@@ -14,6 +14,8 @@ import {
   composeAdded,
   hitObject,
   moveObject,
+  signatureBox,
+  resizeMark,
   objectLabel,
   type AddedObject,
   type EditorSnapshot,
@@ -27,7 +29,9 @@ import {
   writeEditDraft,
 } from "./edit-draft";
 import { safePdfDraftMarks } from "./pdf-edit-draft";
-import { Pages, SignPad, starterDocument } from "./pdf-pages";
+import { PdfExport } from "./pdf-export";
+import { SignaturePad, type Ink } from "./signature";
+import { Pages, starterDocument } from "./pdf-pages";
 import { inspectFile } from "@/lib/files";
 import {
   MousePointer2,
@@ -131,18 +135,22 @@ export default function Advanced({
   editDraftId,
   openFile,
 }: EditorProps) {
-  const [signing, sign] = useState(false);
+  const [signing, sign] = useState(id === "pdf-sign");
+  const [signature, setSignature] = useState<Ink>();
+  const [signatureWidth, widthForSignature] = useState(27);
   const [font, setFont] = useState("Sans");
   const [resize, setResize] = useState(100);
   const [colorOverride, setOverride] = useState(false);
   const merge = useRef<HTMLInputElement>(null);
   const [saved] = useState(() => readEditDraft(editDraftId));
   const [mode, select] = useState(() =>
-      typeof saved.mode === "string" && tools.includes(saved.mode)
-        ? saved.mode
-        : !files.length && id === "pdf-editor"
-          ? "Edit text"
-          : modes[id] || "Add text",
+      id === "pdf-sign"
+        ? "Image"
+        : typeof saved.mode === "string" && tools.includes(saved.mode)
+          ? saved.mode
+          : !files.length && id === "pdf-editor"
+            ? "Edit text"
+            : modes[id] || "Add text",
     ),
     [ink, tint] = useState(() => colorDraft(saved.ink, initial(modes[id]))),
     [size, setSize] = useState(() => numberDraft(saved.size, 6, 60, 16));
@@ -506,6 +514,7 @@ export default function Advanced({
   function switchMode(k: string) {
     if (k === mode && !signing && k !== "Image") return;
     select(k);
+    setSignature(undefined);
     sign(false);
     image("");
     choose(-1);
@@ -536,6 +545,20 @@ export default function Advanced({
     say("");
     try {
       if (!direct && !book && !url && !ocr) {
+        if (signing) {
+          if (!signature)
+            throw Error("Draw, type or upload your signature first.");
+          const [x, y] = points[0],
+            [x2, y2] = points.at(-1)!;
+          const custom = Math.abs(x2 - x) > 0.02 && Math.abs(y2 - y) > 0.01;
+          points = signatureBox(
+            [(x + x2) / 2, (y + y2) / 2],
+            custom ? Math.abs(x2 - x) : signatureWidth / 100,
+            signature.aspect,
+            v,
+            custom ? Math.abs(y2 - y) : 0.45,
+          );
+        }
         const entry: AddedObject = {
           id: nextId.current++,
           page,
@@ -549,13 +572,21 @@ export default function Advanced({
             command: "add",
             size,
             font,
-            picture: mode === "Image" ? picture : undefined,
+            signature: signing,
+            picture: signing
+              ? signature?.data
+              : mode === "Image"
+                ? picture
+                : undefined,
           },
         };
         await stageObjects(
           [...model.objects, entry],
-          "Object added. Use Select objects to change it.",
+          signing
+            ? "Signature placed. Select it to move or resize."
+            : "Object added. Use Select objects to change it.",
         );
+        if (signing) focusMark(entry);
         return;
       }
       let changed: DocBytes,
@@ -794,6 +825,13 @@ export default function Advanced({
       : undefined;
   // There can be a render between committing an edit and starting PDF.js.
   // Keep input locked until the displayed page matches this exact revision.
+  const unplaced =
+    !!signature &&
+    !model?.objects.some(
+      (o) => o.action.signature && o.action.picture === signature.data,
+    );
+  const unsigned =
+    id === "pdf-sign" && !model?.objects.some((o) => o.action.signature);
   const pending = !!busy || loadingDetails || (!issue && !downloadBytes);
   const locked = pending || !pages;
   const entries = direct
@@ -815,6 +853,7 @@ export default function Advanced({
             aria-pressed={g === group}
             disabled={locked}
             onClick={() => {
+              if (g.title === "Sign" && signing) return;
               switchMode(g.options[0]);
               sign(g.title === "Sign");
             }}
@@ -928,11 +967,22 @@ export default function Advanced({
           <Files size={17} />
           Merge PDF
         </button>
+        <PdfExport
+          doc={readyOutput ? pdf.current : null}
+          page={page}
+          bytes={downloadBytes}
+          disabled={locked || !downloadBytes || unsigned || unplaced}
+        />
         <button
           className="button button-primary"
-          disabled={locked || !downloadBytes}
+          disabled={locked || !downloadBytes || unsigned || unplaced}
+          title={
+            unplaced || unsigned
+              ? "Place a signature before downloading"
+              : "Download the edited document"
+          }
           onClick={() => {
-            if (downloadBytes)
+            if (downloadBytes && !unsigned && !unplaced)
               save(
                 "edited.pdf",
                 new Blob([new Uint8Array(downloadBytes)], {
@@ -1003,23 +1053,26 @@ export default function Advanced({
               ))}
             </div>
           )}
+          {signing && selectedMark?.action.signature && (
+            <button
+              type="button"
+              className="button button-outline"
+              onClick={() => switchMode("Select objects")}
+            >
+              Move or resize signature
+            </button>
+          )}
           {signing && (
-            <>
-              <SignPad set={image} />
-              {picture && (
-                <button
-                  className="button button-primary"
-                  onClick={() =>
-                    void commit("add", [
-                      [0.58, 0.79],
-                      [0.91, 0.93],
-                    ])
-                  }
-                >
-                  Place signature
-                </button>
-              )}
-            </>
+            <SignaturePad
+              dedicated={id === "pdf-sign"}
+              onInk={setSignature}
+              signature={signature}
+              place={() =>
+                void commit("add", [[0.94 - signatureWidth / 200, 0.86]])
+              }
+              width={signatureWidth}
+              setWidth={widthForSignature}
+            />
           )}
           {mode === "Add text" && (
             <label className="field">
@@ -1084,6 +1137,23 @@ export default function Advanced({
                         Save object text
                       </button>
                     </>
+                  )}
+                  {["Image", "Box", "Highlight", "Whiteout"].includes(
+                    selectedMark.action.kind,
+                  ) && (
+                    <div className="mode-options">
+                      {[0.8, 1.25].map((k) => (
+                        <button
+                          type="button"
+                          key={k}
+                          onClick={() =>
+                            void reviseMark(resizeMark(selectedMark, k))
+                          }
+                        >
+                          {k < 1 ? "Smaller" : "Larger"}
+                        </button>
+                      ))}
+                    </div>
                   )}
                   <div className="visual-row">
                     {(

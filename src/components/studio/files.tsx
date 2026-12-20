@@ -1,4 +1,5 @@
 "use client";
+import {ExportCenter} from "../export-center";
 import {readUtf8File} from "@/lib/files";
 import {useEffect,useState,useRef} from "react";
 import InvoiceMaker from "./invoice-maker";
@@ -82,12 +83,13 @@ function Table({id,files}:EditorProps){
  return <div className="studio-stack">
    <label className="field">CSV with header row<textarea maxLength={1000000} rows={5} value={source} onChange={e=>setSource(e.target.value)}/></label>
    {issue||problem?<p role="alert">{issue||problem}</p>:visual?<><div className="visual-row">{["Bar","Line"].map(mode=><button key={mode} className="button button-outline" aria-pressed={chart===mode} onClick={()=>setChart(mode)}>{mode}</button>)}</div>
-   <canvas ref={ref} width={1200} height={700} aria-label="Chart preview" className="chart-preview"/><button className="button button-primary" onClick={()=>saveCanvas(ref.current!,"chart.png")}>Save chart</button></>:<>
+   <canvas ref={ref} width={1200} height={700} aria-label="Chart preview" className="chart-preview"/><button className="button button-primary" onClick={()=>saveCanvas(ref.current!,"chart.png")}>Save chart</button><ExportCenter id={id} title="Chart" canvas={()=>ref.current}/></>:<>
     {!toPdf&&<div className="visual-row"><label className="field grow">Filter rows<input value={entry} onChange={e=>setEntry(e.target.value)}/></label><button className="button button-outline" onClick={()=>rowUpdate([...data,headers.map(()=>"")])}>Add row</button></div>}
     <div className="sheet-scroll"><table><thead><tr>{headers.map((h,i)=><th key={i}><button onClick={()=>rowUpdate([...data].sort((a,b)=>a[i].localeCompare(b[i],undefined,{numeric:true})))}>{h} · sort</button></th>)}</tr></thead>
     <tbody>{view.slice(0,100).map(({r,i})=><tr key={i}>{r.map((v,j)=><td key={j}>{toPdf?v:<input aria-label={headers[j]+" row "+(i+1)} value={v} onChange={e=>{data[i][j]=e.target.value;rowUpdate(data);}}/>}</td>)}{!toPdf&&<td><button onClick={()=>rowUpdate(data.filter((_,k)=>k!==i))}>Remove</button></td>}</tr>)}</tbody></table></div>
     <small>Showing {Math.min(view.length,100)} of {view.length} matching rows. All matches are exported.</small>
     <button className="button button-primary" onClick={()=>toPdf?void print():save("table.csv",encodeCsv([headers,...view.map(x=>x.r)]))}>{toPdf?"Download PDF":"Download CSV"}</button>
+    <ExportCenter id={id} title="Table" table={[headers,...view.map(x=>x.r)]}/>
    </>}
  </div>;
 }
@@ -131,6 +133,7 @@ function Printable({id,files}:EditorProps){
    <label className="field">Currency<select value={currency} onChange={e=>money(e.target.value)}>{["INR","USD","EUR","GBP","CAD","AUD","JPY","AED"].map(c=><option key={c}>{c}</option>)}</select></label><h2>{amount}</h2></div>
    <label className="field">Notes<textarea name="notes" maxLength={250} rows={2}/></label>
  </>}
+ {textOnly&&text&&<ExportCenter id={id} title="Document" text={text}/>}
  <button className="button button-primary">Download PDF</button>{err&&<p role="alert">{err}</p>}
  </form>;
 }

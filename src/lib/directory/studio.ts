@@ -72,7 +72,7 @@ const entries:[CategoryId,Studio,string,string,string,string][]=[
   ["pdf","pdf","pdf-compress","Compress PDF","Try to shrink a PDF without losing text, forms or links, or explicitly flatten it to images.","PDF"],
   ["pdf","pdf","pdf-to-images","PDF to Images","Export every page as an image in a ZIP archive.","ZIP"],
   ["pdf","pdf","pdf-to-text","PDF to Text","Extract selectable text in page order from a PDF without OCR.","TXT"],
-  ["pdf","pdf","pdf-sign","Sign PDF","Draw a handwritten signature and place it on a page as an image. This is a visual mark only.","PDF"],
+  ["pdf","advanced","pdf-sign","Sign PDF","Draw, type or import a signature. Tap to place, resize and reposition the visual mark. This does not create a digital certificate.","PDF"],
   ["pdf","advanced","pdf-editor","PDF Editor","Edit existing text, add images and shapes, annotate, manage links and bookmarks or run English OCR.","PDF"],
   ["pdf","pdf","pdf-studio","PDF Page Organizer","Preview thumbnails, reorder, duplicate, turn and remove pages before export.","PDF"],
   ["pdf","pdf","pdf-reader","PDF Reader","Read a PDF locally with zoom, page navigation and a printable view.","Page preview"],
@@ -96,13 +96,13 @@ const entries:[CategoryId,Studio,string,string,string,string][]=[
   ["business","files","receipt-maker","Receipt Maker","Generate a dated payment receipt with amount, method and reference.","PDF"],
   ["business","files","quote-maker","Quotation Maker","Prepare an itemized estimate with a validity period and project notes.","PDF"],
   ["data","files","csv-pdf","CSV to PDF","Create a printable table from CSV with repeatable column headings.","PDF"],
-  ["media","media","audio-trim","Trim Audio","Set start and end points, listen to the result and save the clip.","WAV"],
-  ["media","media","audio-normalize","Normalize Audio","Adjust peak amplitude to a target level with a playable preview.","WAV"],
-  ["media","media","audio-reverse","Reverse Audio","Play a sound backwards and export the reversed track.","WAV"],
-  ["media","media","audio-mono","Stereo to Mono","Combine audio channels into one track.","WAV"],
-  ["media","media","audio-speed","Change Audio Speed","Speed up or slow down a recording with corresponding pitch changes.","WAV"],
-  ["media","media","video-frame","Video Frame Capture","Scrub through a local video and capture a still at the current time.","PNG"],
-  ["media","media","audio-fade","Audio Fade Editor","Apply a gradual fade in and fade out with adjustable timing.","WAV"],
+  ["media","media","audio-trim","Trim Audio","Set start and end points, listen to the result and save the clip.","WAV / AIFF"],
+  ["media","media","audio-normalize","Normalize Audio","Adjust peak amplitude to a target level with a playable preview.","WAV / AIFF"],
+  ["media","media","audio-reverse","Reverse Audio","Play a sound backwards and export the reversed track.","WAV / AIFF"],
+  ["media","media","audio-mono","Stereo to Mono","Combine audio channels into one track.","WAV / AIFF"],
+  ["media","media","audio-speed","Change Audio Speed","Speed up or slow down a recording with corresponding pitch changes.","WAV / AIFF"],
+  ["media","media","video-frame","Video Frame Capture","Scrub through a local video and capture a still at the current time.","PNG / JPEG / WebP"],
+  ["media","media","audio-fade","Audio Fade Editor","Apply a gradual fade in and fade out with adjustable timing.","WAV / AIFF"],
 ];
 const hints:Record<Studio,string>={
   games:"Use the controls to play locally.",life:"Adjust the fields to personalize your result.",code:"Paste your source and run the tool.",advanced:"Open an unencrypted PDF and download your edited copy.",
@@ -111,7 +111,7 @@ const hints:Record<Studio,string>={
   pdf:"Select an unencrypted PDF of up to 80 pages. Review the preview before saving.",
   organize:"Use the controls below to get started. No account is required.",
   files:"Review the local preview before downloading. PDF text uses the standard Latin font.",
-  media:"Choose a file supported by this browser, with a playable codec. Audio clips are limited to 25 MB and ten minutes."
+  media:"Choose a file supported by this browser, with a playable codec. Use up to ten minutes of mono or stereo audio. Export WAV or AIFF."
 };
 export const studioTools:Definition[]=entries.map(([category,studio,id,title,description,output])=>{
   const formats:Definition["formats"]=studio==="photo"?["PNG","JPEG","WebP"]:(studio==="pdf"||studio==="advanced")?["PDF"]:id.startsWith("csv-")||id==="chart-studio"?["CSV"]:id==="text-to-pdf"?["TEXT"]:id==="html-format"?["HTML"]:id==="json-types"?["JSON"]:sourceFileTypes.has(id)?["TEXT"]:id==="zip-extract"?["ZIP"]:studio==="media"?[id==="video-frame"?"VIDEO":"AUDIO"]:undefined;

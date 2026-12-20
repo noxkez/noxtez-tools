@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useState,useRef} from "react";
-import {Range,save,saveCanvas,errorText,type EditorProps} from "./common";
+import {exportPicture} from "@/engine/creative";
+import {Range,save,errorText,type EditorProps} from "./common";
 
 export function exportWav(audio:AudioBuffer,id:string,a:number,b:number){
  const rate=audio.sampleRate;
@@ -34,6 +35,7 @@ export default function Media({files,id}:EditorProps){
  const video=id==="video-frame";
  const [url,show]=useState(""),[audio,set]=useState<AudioBuffer>(),[issue,error]=useState(""),[result,update]=useState<Blob>(),[preview,setPreview]=useState("");
  const [a,start]=useState(id==="audio-normalize"?95:id==="audio-speed"?1.25:id==="audio-fade"?1:0),[b,end]=useState(1);
+ const [format,choose]=useState("PNG");
  const player=useRef<HTMLVideoElement>(null);
  useEffect(()=>{
    let closed=false;
@@ -51,10 +53,10 @@ export default function Media({files,id}:EditorProps){
  function frame(){
    const v=player.current;if(!v||!v.videoWidth||v.readyState<2)return error("Wait for a playable video frame.");
    const canvas=document.createElement("canvas");canvas.width=v.videoWidth;canvas.height=v.videoHeight;
-   canvas.getContext("2d")!.drawImage(v,0,0);saveCanvas(canvas,"frame.png");
+   canvas.getContext("2d")!.drawImage(v,0,0);void exportPicture(canvas,format,95).then(b=>save("frame."+format.toLowerCase(),b)).catch(e=>error(errorText(e)));
  }
  return <div className="studio-stack">
- {video?<><video muted preload="auto" controls playsInline ref={player} src={url||undefined} onLoadedData={()=>error("")} onError={event=>error("This browser cannot play the selected video. "+(event.currentTarget.error?.message??"Try another format."))}/><button className="button button-primary" onClick={frame}>Save current frame</button></>:<>
+ {video?<><video muted preload="auto" controls playsInline ref={player} src={url||undefined} onLoadedData={()=>error("")} onError={event=>error("This browser cannot play the selected video. "+(event.currentTarget.error?.message??"Try another format."))}/><label className="field">Frame format<select value={format} onChange={e=>choose(e.target.value)}><option>PNG</option><option>WebP</option><option>JPEG</option></select></label><button className="button button-primary" onClick={frame}>Save current frame</button></>:<>
  <audio src={url||undefined} controls/>
  {audio&&<>
  <b>{audio.duration.toFixed(2)} seconds · {audio.numberOfChannels} channel(s) · {audio.sampleRate} Hz</b>
@@ -64,7 +66,7 @@ export default function Media({files,id}:EditorProps){
  {id==="audio-speed"&&<Range name="Playback speed" unit="×" value={a} min={.5} max={2} step={.05} onChange={x=>{start(x);update(undefined);}}/>}
  {id==="audio-normalize"&&<Range name="Target peak" value={a} unit="%" min={5} onChange={x=>{start(x);update(undefined);}}/>}
  <button className="button button-primary" onClick={()=>{error("");try{update(exportWav(audio,id,a,b));}catch(e){error(errorText(e));}}}>Prepare preview</button>
- {result&&<><audio aria-label="Output audio" src={preview||undefined} controls/><button className="button button-outline" onClick={()=>save(id+".wav",result)}>Download WAV</button></>}
+ {result&&<><audio aria-label="Output audio" src={preview||undefined} controls/><button className="button button-outline" onClick={()=>save(id+".wav",result)}>Download WAV</button><button type="button" className="button button-outline" onClick={async()=>{try{const {aiffFromPcm}=await import("@/engine/audio-aiff");save(id+".aiff",await aiffFromPcm(result))}catch(e){error(errorText(e))}}}>Download AIFF</button></>}
  </>}
  </>}
  {issue&&<p role="alert">{issue}</p>}</div>;

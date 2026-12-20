@@ -10,7 +10,7 @@ test("extracts real audible video audio to valid PCM WAV locally",async({page})=
  page.on("request",request=>{const url=new URL(request.url());if(url.protocol.startsWith("http")&&url.hostname!=="127.0.0.1"&&url.hostname!=="localhost")outbound.push(url.origin);});
  await page.goto("/tools/video-extract-audio");
  const panel=page.getByRole("region",{name:"Extract audio from video"});
- const input=page.locator('input[type="file"]');
+ const input=page.getByLabel("Open local file",{exact:true});
  await input.setInputFiles(fixture("tone.webm"));
  const extract=page.getByRole("button",{name:"Extract audio",exact:true});
  await expect(extract).toBeEnabled();
@@ -34,6 +34,11 @@ test("extracts real audible video audio to valid PCM WAV locally",async({page})=
  const samples=new Int16Array(bytes.length/2-22);
  for(let i=0;i<samples.length;i++)samples[i]=bytes.readInt16LE(44+i*2);
  expect(samples.some(value=>Math.abs(value)>500)).toBe(true);
+ const savedAiff=page.waitForEvent("download");
+ await page.getByRole("button",{name:"Download AIFF"}).click();
+ const aiff=await readFile(await (await savedAiff).path());
+ expect(aiff.toString("ascii",8,12)).toBe("AIFF");
+ expect(aiff.subarray(54).swap16().equals(bytes.subarray(44))).toBe(true);
  expect(outbound).toEqual([]);
 
  await input.setInputFiles(fixture("silent.webm"));

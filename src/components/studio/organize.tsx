@@ -1,4 +1,5 @@
 "use client";
+import {ExportCenter} from "../export-center";
 import Wheel from "./wheel";
 import { useEffect,useState } from "react";
 import { save,type EditorProps } from "./common";
@@ -14,6 +15,7 @@ function Clock({focus}:{focus:boolean}){
  <div className="clock-face">{focus&&time>=total?"Time’s up":format(focus?Math.max(0,total-time):time)}</div>
  {focus&&<progress max={total} value={Math.max(0,total-time)}/>}
  <div className="visual-row"><button className="button button-primary" onClick={()=>{if(focus&&time>=total){update(0);run(Date.now());}else run(start?0:Date.now()-time);}}>{start?"Pause":time>0&&(!focus||time<total)?"Resume":"Start"}</button><button className="button button-outline" onClick={reset}>Reset</button>{!focus&&<button className="button button-outline" disabled={!start} onClick={()=>lap([...laps,time])}>Lap</button>}</div>
+ {laps.length>0&&<ExportCenter id="laps" title="Lap times" rows={laps.map((ms,i)=>({Lap:i+1,Time:format(ms-(laps[i-1]??0)),Total:format(ms)}))}/>}
  {laps.map((ms,i)=><div className="copy-line" key={i}>Lap {i+1}<b>{format(ms-(laps[i-1]??0))}</b><span>{format(ms)}</span></div>)}</div>;
 }
 function LocalPad({notes}:{notes:boolean}){
@@ -30,6 +32,7 @@ function LocalPad({notes}:{notes:boolean}){
     <button className="button button-outline" onClick={()=>alter(items.filter(i=>!i.done))}>Clear completed</button>
   </>}
   <small role="status">{status}</small><button className="button button-primary" onClick={()=>save(notes?"notes.txt":"tasks.txt",notes?text:items.map(i=>(i.done?"[x] ":"[ ] ")+i.task).join("\n"))}>Save TXT</button>
+  <ExportCenter id={notes?"notes":"tasks"} title={notes?"Notes":"Tasks"} text={notes?text:undefined} rows={notes?undefined:items.map(i=>({Task:i.task,Status:i.done?"Completed":"Open"}))}/>
  </div>;
 }
 function Calculator(){

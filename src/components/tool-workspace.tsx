@@ -1,5 +1,6 @@
 "use client";
 
+import {ExportCenter} from "./export-center";
 import {ResultRows,CompareResult} from "./result-explorer";
 import {FileActions} from "./file-actions";
 import {BatchControls} from "./batch-controls";
@@ -364,7 +365,7 @@ export function ToolWorkspace({ tool, workflow }: { tool:Tool; workflow?:"csv-cl
       <div className="output-body" aria-busy={busy}>
         {!output && files.length>0&&<SourceFilePreviews files={files}/>}
         {!output && !files.length && <div className="output-empty"><span className="tool-icon tone-violet"><Download size={20}/></span><p>{busy ? "Processing locally…" : "Your result will appear here."}</p></div>}
-        {output?.rows && <ResultRows rows={output.rows} save={blob=>download((workflow??tool.id)+".json",blob)}/>}
+        {output?.rows && <ResultRows tool={tool} rows={output.rows} save={blob=>download((workflow??tool.id)+".json",blob)}/>}
         {!output?.rows && outputText !== undefined && <pre className="tool-output-text" tabIndex={0}>{outputText}</pre>}
         {output?.files?.[0]?.blob.type.startsWith("image/") && <Preview blob={output.files[0].blob}/>}
         {tool.id==="image-compress"&&!!files.length&&!!output?.files?.length&&<SizeChange before={files} after={output.files.map(f=>f.blob)}/>}
@@ -375,6 +376,7 @@ export function ToolWorkspace({ tool, workflow }: { tool:Tool; workflow?:"csv-cl
           const ext = format === "json" || format === "csv" ? format : "txt";
           download((workflow ?? tool.id)+"."+ext,new Blob([outputText],{ type:ext === "json" ? "application/json" : ext === "csv" ? "text/csv;charset=utf-8" : "text/plain;charset=utf-8" }));
         }}><Download size={16}/> Download result</button>}
+        {output&&!output.rows&&<ExportCenter id={tool.id} title={tool.title} text={output.text} files={output.files}/>}
         {allowsRecovery&&<CompareResult key={draftKey} value={outputText&&outputText.length<=100000&&allowsGenericDraftText(tool,outputText)?outputText:undefined}/>}
         <p role="status" className={status ? "small muted" : "sr-only"}>{status}</p>
       </div>

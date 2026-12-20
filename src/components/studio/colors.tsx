@@ -1,4 +1,5 @@
 "use client";
+import {ExportCenter} from "../export-center";
 import { useEffect, useState, type PointerEvent } from "react";
 import { Pipette, Shuffle } from "lucide-react";
 import { Color,Copy,Range,type EditorProps } from "./common";
@@ -46,12 +47,12 @@ export default function Colors({id,files}:EditorProps){
  if(id==="hex-color-picker")return <div className="studio-grid"><div className="studio-stack">{picker}
  <div className="swatches">{saved.map(x=><button key={x} aria-label={"Select "+x} title={x} style={{background:x}} onClick={()=>fromHex(x)}/>)}</div>
  <button className="button button-outline" onClick={()=>setSaved([hex,...saved.filter(x=>x!==hex)].slice(0,10))}>Pin swatch</button></div>
- <div className="studio-stack">{controls}{["srgb","hsl","oklch"].map(space=>{const label=obj.to(space).toString({precision:5,format:space==="srgb"?"rgb":space});return <div className="copy-line" key={space}><code>{label}</code><Copy text={label}/></div>;})}</div></div>;
+ <div className="studio-stack">{controls}{["srgb","hsl","oklch"].map(space=>{const label=obj.to(space).toString({precision:5,format:space==="srgb"?"rgb":space});return <div className="copy-line" key={space}><code>{label}</code><Copy text={label}/></div>;})}<ExportCenter id={id} title="Color values" rows={Array.from(new Set([hex,...saved])).map(x=>({HEX:x,RGB:new ColorJS(x).to("srgb").toString({format:"rgb"}),HSL:new ColorJS(x).to("hsl").toString()}))}/></div></div>;
  if(id==="palette-studio"){
    const modes=["Analogous","Complementary","Triad","Shades"];
    const colors=Array.from({length:5},(_,i)=>color([(h+[30,180,120,0][mode]*(i-2)+720)%360,Math.max(0,Math.min(100,s+(i-2)*7)),Math.max(0,Math.min(100,v-(i-2)*(mode===3?18:9)))]));
    return <div className="studio-stack"><div className="palette-bars">{colors.map((x,i)=><div key={i}><span style={{background:x}}/><b>{x}</b><Copy text={x}/></div>)}</div>
-    <div className="visual-row">{modes.map((x,i)=><button key={x} className="button button-outline" aria-pressed={mode===i} onClick={()=>setMode(i)}>{x}</button>)}</div>{controls}<Copy text={colors.map((x,i)=>"--color-"+(i+1)+": "+x+";").join("\n")} label="Copy CSS palette"/></div>;
+    <div className="visual-row">{modes.map((x,i)=><button key={x} className="button button-outline" aria-pressed={mode===i} onClick={()=>setMode(i)}>{x}</button>)}</div>{controls}<Copy text={colors.map((x,i)=>"--color-"+(i+1)+": "+x+";").join("\n")} label="Copy CSS palette"/><ExportCenter id={id} title="Palette" rows={colors.map((x,i)=>({Color:i+1,HEX:x}))}/></div>;
  }
  const gradient=id==="gradient-builder",contrast=id==="contrast-studio",shadow=id==="shadow-designer";
  const value=gradient?(mode?"radial-gradient(circle, ":"linear-gradient("+a+"deg, ")+hex+", "+end+")":shadow?a+"px "+b+"px "+c+"px "+d+"px "+hex+Math.round(opacity*2.55).toString(16).padStart(2,"0"):[a,b,c,d].join("px ")+"px";
@@ -61,7 +62,7 @@ export default function Colors({id,files}:EditorProps){
   <div className="design-preview" style={{background:gradient?value:contrast?end:undefined}}>
     {contrast?<b style={{color:hex,fontSize:b}}>The quick brown fox jumps over the lazy dog.</b>:!gradient&&<div style={{width:shadow?"55%":opacity+"%",height:160,borderRadius:shadow?16:value,background:shadow?"var(--surface)":hex,boxShadow:shadow?value:undefined}}/>}
   </div>
-  {contrast?<h2>{ratio.toFixed(2)}:1 · {ratio>=4.5?"AA for normal text":ratio>=3?"AA for large text only":"Low contrast"}</h2>:<div className="copy-line"><code>{css}</code><Copy text={css}/></div>}</div>
+  {contrast?<h2>{ratio.toFixed(2)}:1 · {ratio>=4.5?"AA for normal text":ratio>=3?"AA for large text only":"Low contrast"}</h2>:<div className="copy-line"><code>{css}</code><Copy text={css}/></div>}<ExportCenter id={id} title={id} text={contrast?hex+" on "+end+" · "+ratio.toFixed(2)+":1":css}/></div>
   <div className="studio-stack">{controls}
   {(gradient||contrast)&&<Color value={end} name={gradient?"End color":"Background"} onChange={setEnd}/>}
   {gradient?<><button className="button button-outline" onClick={()=>setMode(1-mode)}>{mode?"Use linear gradient":"Use radial gradient"}</button>{!mode&&<Range name="Angle" value={a} max={360} onChange={setA}/>}</>:contrast?<Range name="Font size" min={12} max={72} value={b} onChange={setB}/>:<>

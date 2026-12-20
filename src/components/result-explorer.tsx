@@ -1,12 +1,14 @@
 "use client";
+import {ExportCenter} from "./export-center";
 import { useMemo, useState } from "react";
 import { FileJson, Pin, Trash2 } from "lucide-react";
 import type { ToolOutput } from "@/engine/types";
 
 export function ResultRows({
-  rows,
+  tool,rows,
   save,
 }: {
+  tool: {id:string;title:string};
   rows: NonNullable<ToolOutput["rows"]>;
   save: (data: Blob) => void;
 }) {
@@ -112,6 +114,7 @@ export function ResultRows({
           </tbody>
         </table>
       </div>
+      {!!visible.length&&<ExportCenter id={tool.id} title={tool.title} rows={visible}/> }
     </>
   );
 }

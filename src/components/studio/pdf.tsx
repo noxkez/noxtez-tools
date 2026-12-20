@@ -1,9 +1,11 @@
 "use client";
-import {useEffect,useRef,useState,type PointerEvent} from "react";
+import {PdfExport} from "./pdf-export";
+import {ExportCenter} from "../export-center";
+import {useEffect,useRef,useState} from "react";
 import type {PDFDocumentProxy} from "pdfjs-dist";
-import {save,Range,Color,errorText,type EditorProps} from "./common";
+import {save,Range,errorText,type EditorProps} from "./common";
 
-import {colorDraft,numberDraft,readEditDraft,textDraft,writeEditDraft} from "./edit-draft";
+import {numberDraft,readEditDraft,writeEditDraft} from "./edit-draft";
 
 async function render(pdf:PDFDocumentProxy,index:number,max:number){
  const page=await pdf.getPage(index+1),size=page.getViewport({scale:1});
@@ -15,7 +17,6 @@ async function render(pdf:PDFDocumentProxy,index:number,max:number){
 function jpeg(c:HTMLCanvasElement,quality:number){
  return new Promise<Uint8Array>((resolve,reject)=>c.toBlob(blob=>{if(!blob)return reject(Error("Unable to encode this page."));void blob.arrayBuffer().then(b=>resolve(new Uint8Array(b)),reject);},"image/jpeg",quality));
 }
-type Mark={p:number;x:number;y:number;size:number;color:string;kind:string;text:string;image?:string};
 type PageOrder={p:number;r:number};
 function pageIndex(value:unknown,pages:number):value is number{
   return typeof value==="number"&&Number.isInteger(value)&&value>=0&&value<pages;
@@ -26,24 +27,15 @@ function restoreOrder(value:unknown,pages:number):PageOrder[]{
   return value.every(m=>m&&pageIndex(m.p,pages)&&[0,90,180,270].includes(m.r))
     ?value.map(m=>({p:m.p,r:m.r})):initial;
 }
-function drawMark(ctx:CanvasRenderingContext2D,m:Mark){
- const {width:w,height:h}=ctx.canvas;
- const x=w*m.x/100,y=h*m.y/100,size=w*m.size/100;
- ctx.save();ctx.fillStyle=m.color;
- if(m.kind==="Highlight"){ctx.globalAlpha=.4;ctx.fillRect(x,y,size*4,size);}
- else{ctx.font="bold "+size+"px sans-serif";ctx.textBaseline="top";ctx.fillText(m.kind==="Check"?"✓":m.text,x,y,w-x);}
- ctx.restore();
-}
 export default function Pdf({id,files,editDraftId}:EditorProps){
  const [saved]=useState(()=>readEditDraft(editDraftId));
  const [pdf,setPdf]=useState<PDFDocumentProxy>(),[err,error]=useState(""),[busy,setBusy]=useState("Opening pages…");
  const [page,go]=useState(0),[zoom,magnify]=useState(()=>numberDraft(saved.zoom,50,250,100)),[quality,setQuality]=useState(()=>numberDraft(saved.quality,15,95,70));
  const [thumbs,setThumbs]=useState<string[]>([]),[order,setOrder]=useState<PageOrder[]>([]);
- const [marks,setMarks]=useState<Mark[]>([]),[kind,change]=useState(id==="pdf-sign"?"Signature":typeof saved.kind==="string"&&["Text","Highlight","Check"].includes(saved.kind)?saved.kind:"Text"),[text,caption]=useState(()=>textDraft(saved.text,"Approved")),[color,tint]=useState(()=>colorDraft(saved.color,"#5935b8")),[size,setSize]=useState(()=>numberDraft(saved.size,1,12,5));
  const [out,output]=useState(""),[result,setResult]=useState("");
  const [flatten,setFlatten]=useState(false);
- const ref=useRef<HTMLCanvasElement>(null),ink=useRef<HTMLCanvasElement>(null),signed=useRef(false);
- const editing=id==="pdf-sign"||id==="pdf-editor",organizer=id==="pdf-studio",images=id==="pdf-to-images",extract=id==="pdf-to-text",reader=id==="pdf-reader",gray=id==="pdf-grayscale",compress=id==="pdf-compress";
+ const ref=useRef<HTMLCanvasElement>(null);
+ const organizer=id==="pdf-studio",images=id==="pdf-to-images",extract=id==="pdf-to-text",reader=id==="pdf-reader",gray=id==="pdf-grayscale",compress=id==="pdf-compress";
  useEffect(()=>{
    let closed=false,doc:PDFDocumentProxy|undefined;
    setFlatten(false);setResult("");
@@ -72,8 +64,8 @@ export default function Pdf({id,files,editDraftId}:EditorProps){
  },[files,organizer,extract,id,saved]);
  useEffect(()=>{
    if(!pdf)return;
-   writeEditDraft(editDraftId,{page,zoom,quality,order,kind,text,color,size});
- },[editDraftId,pdf,page,zoom,quality,order,kind,text,color,size]);
+   writeEditDraft(editDraftId,{page,zoom,quality,order});
+ },[editDraftId,pdf,page,zoom,quality,order]);
  useEffect(()=>{
    if(!pdf||!ref.current)return;
    let closed=false;
@@ -83,19 +75,9 @@ export default function Pdf({id,files,editDraftId}:EditorProps){
     const view=ref.current;view.width=canvas.width;view.height=canvas.height;
     const ctx=view.getContext("2d")!;
     if(gray)ctx.filter="grayscale(100%)";ctx.drawImage(canvas,0,0);ctx.filter="none";
-    for(const m of marks.filter(m=>m.p===page)){
-      if(m.image){const img=new Image();img.src=m.image;await img.decode();if(closed)return;ctx.drawImage(img,view.width*m.x/100,view.height*m.y/100,view.width*m.size/100,view.width*m.size/300);}
-      else drawMark(ctx,m);
-    }
    })().catch(e=>{if(!closed)error(errorText(e));});
    return ()=>{closed=true;};
- },[pdf,page,marks,gray]);
- function pen(e:PointerEvent<HTMLCanvasElement>){
-   const node=e.currentTarget,r=node.getBoundingClientRect(),ctx=node.getContext("2d")!;
-   const x=(e.clientX-r.left)*node.width/r.width,y=(e.clientY-r.top)*node.height/r.height;
-   if(e.type==="pointerdown"){node.setPointerCapture(e.pointerId);ctx.beginPath();ctx.moveTo(x,y);}
-   else if(node.hasPointerCapture(e.pointerId)){ctx.lineWidth=4;ctx.lineCap="round";ctx.lineTo(x,y);ctx.stroke();signed.current=true;}
- }
+ },[pdf,page,gray]);
  async function download(){
    if(!pdf)return;
    error("");setResult("");setBusy("Preparing file…");
@@ -114,27 +96,11 @@ export default function Pdf({id,files,editDraftId}:EditorProps){
     }
     const {PDFDocument,degrees}=await import("pdf-lib");
     const target=await PDFDocument.create();
-    if(organizer||editing){
+    if(organizer){
       const original=await PDFDocument.load(await files[0].arrayBuffer());
-      if(organizer){
        for(const {p,r} of order){
          const [copy]=await target.copyPages(original,[p]);copy.setRotation(degrees((copy.getRotation().angle+r)%360));target.addPage(copy);
        }
-      }else{
-       for(const mark of marks){
-        const sheet=original.getPage(mark.p),box=sheet.getCropBox();
-        const angle=(sheet.getRotation().angle%360+360)%360;
-        const w=angle%180?box.height:box.width,h=angle%180?box.width:box.height;
-        const overlay=document.createElement("canvas");overlay.width=1800;overlay.height=Math.min(4800,Math.ceil(1800*h/w));
-        if(mark.image){
-         const img=new Image();img.src=mark.image;await img.decode();
-         overlay.getContext("2d")!.drawImage(img,overlay.width*mark.x/100,overlay.height*mark.y/100,overlay.width*mark.size/100,overlay.width*mark.size/300);
-        }else drawMark(overlay.getContext("2d")!,mark);
-        const stamp=await original.embedPng(overlay.toDataURL());
-        sheet.drawImage(stamp,{x:box.x+([90,180].includes(angle)?box.width:0),y:box.y+([180,270].includes(angle)?box.height:0),width:w,height:h,rotate:degrees(angle)});
-       }
-       save(id+".pdf",new Blob([new Uint8Array(await original.save())],{type:"application/pdf"}));return;
-      }
     }else{
      const pages:Record<string,Uint8Array>={};let bytes=0;
      for(let p=0;p<pdf.numPages;p++){
@@ -169,31 +135,15 @@ export default function Pdf({id,files,editDraftId}:EditorProps){
    <button disabled={order.length===1} onClick={()=>setOrder(order.filter((_,j)=>i!==j))}>Remove</button></div>
  </div>)}</div>}
  {pdf&&extract&&<label className="field">Extracted text<textarea value={out} onChange={e=>output(e.target.value)} rows={12} placeholder="No selectable text found. Scanned pages require OCR."/></label>}
+ {pdf&&extract&&out&&<ExportCenter id={id} title="Document text" text={out}/>}
  {pdf&&!extract&&!organizer&&<div className="studio-grid">
-   <div className="page-frame"><canvas ref={ref} aria-label="PDF page preview" style={{width:zoom+"%",cursor:editing?"crosshair":"default"}} onClick={e=>{
-     if(!editing)return;
-     if(kind==="Signature"&&!signed.current){error("Draw your signature before placing it.");return;}
-     if(marks.length>=20){error("Up to 20 marks per copy.");return;}
-     error("");const box=e.currentTarget.getBoundingClientRect();
-     const scale=kind==="Signature"?size*5:size;
-     const x=Math.min(100-scale,(e.clientX-box.left)/box.width*100);
-     const y=Math.max(0,Math.min(100-scale*(kind==="Signature"?1/3:1)*box.width/box.height,(e.clientY-box.top)/box.height*100));
-     setMarks([...marks,{kind,x,y,text,color,p:page,size:scale,image:kind==="Signature"?ink.current?.toDataURL():undefined}]);
-   }}/></div>
+   <div className="page-frame"><canvas ref={ref} aria-label="PDF page preview" style={{width:zoom+"%"}}/></div>
    <div className="studio-stack">
     <div className="visual-row"><button className="button button-outline" disabled={!page} onClick={()=>go(page-1)}>Previous</button>
     <span>{page+1} / {pdf.numPages}</span><button className="button button-outline" disabled={page+1===pdf.numPages} onClick={()=>go(page+1)}>Next</button></div>
     <Range name="Zoom" value={zoom} max={250} min={50} unit="%" onChange={magnify}/>
+    {(reader||images)&&<PdfExport doc={pdf} page={page} disabled={!!busy}/>}
     {reader&&<button className="button button-primary" onClick={()=>window.print()}>Print current page</button>}
-    {editing&&<>
-      {kind==="Signature"?<><b>Draw your signature</b><canvas ref={ink} className="signature-pad" aria-label="Draw your signature" width={600} height={200} onPointerDown={pen} onPointerMove={pen}/><button className="button button-outline" onClick={()=>{signed.current=false;ink.current?.getContext("2d")!.clearRect(0,0,600,200);}}>Clear signature</button></>:<>
-        <div className="visual-row">{["Text","Highlight","Check"].map(k=><button className="button button-outline" key={k} aria-pressed={kind===k} onClick={()=>{change(k);tint(k==="Highlight"?"#ffda25":"#5137ad");}}>{k}</button>)}</div>
-        {kind==="Text"&&<label className="field">New text<input value={text} maxLength={120} onChange={e=>caption(e.target.value)}/></label>}<Color name="Ink" value={color} onChange={tint}/>
-      </>}
-      <Range name="Mark size" min={1} max={12} value={size} onChange={setSize}/>
-      <p>Tap the page to place your mark. This adds an overlay. It cannot erase or redact existing content.</p>
-      <button disabled={!marks.length} className="button button-outline" onClick={()=>setMarks(marks.slice(0,-1))}>Undo mark ({marks.length})</button>
-    </>}
     {compress&&<>
       <p>Keep text, links and forms by default. Already compressed PDFs may not get smaller.</p>
       <label><input type="checkbox" checked={flatten} aria-describedby="pdf-flatten-warning" onChange={event=>{setFlatten(event.target.checked);setResult("");}}/> Flatten pages into images (lossy)</label>
@@ -203,6 +153,6 @@ export default function Pdf({id,files,editDraftId}:EditorProps){
    </div>
  </div>}
  {busy&&<p role="status">{busy}</p>}{err&&<p role="alert">{err}</p>}{result&&<p role="status">{result}</p>}
- {!reader&&<div><button className="button button-primary" disabled={!!busy||!pdf||editing&&!marks.length||extract&&!out} onClick={()=>void download()}>{images?"Download images ZIP":extract?"Download TXT":compress?(flatten?"Flatten and compress":"Compress and save"):"Download PDF"}</button></div>}
+ {!reader&&<div><button className="button button-primary" disabled={!!busy||!pdf||extract&&!out} onClick={()=>void download()}>{images?"Download images ZIP":extract?"Download TXT":compress?(flatten?"Flatten and compress":"Compress and save"):"Download PDF"}</button></div>}
  </div>;
 }

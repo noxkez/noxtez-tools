@@ -1,6 +1,6 @@
 "use client";
 import { useRef, useState } from "react";
-import { FileUp, Layers, Play } from "lucide-react";
+import { Download, FileUp, Layers, Play } from "lucide-react";
 import type { Tool } from "@/lib/catalog";
 import {
   batchFields,
@@ -10,6 +10,10 @@ import {
   type BatchInput,
 } from "@/lib/batch-input";
 import { readUtf8File } from "@/lib/files";
+import type { xlsxBook } from "@/engine/office";
+import { save } from "./studio/common";
+
+type Sheets = Awaited<ReturnType<typeof xlsxBook>>;
 
 export function BatchControls({
   tool,
@@ -28,8 +32,57 @@ export function BatchControls({
   const [format, setFormat] = useState<BatchFormat>("comma");
   const [error, setError] = useState("");
   const [reading, setReading] = useState(false);
+  const [sheets, setSheets] = useState<Sheets>([]);
+  const [sheet, selectSheet] = useState(0);
+  const [templateError, setTemplateError] = useState("");
   const input = useRef<HTMLInputElement>(null);
+  async function template() {
+    setTemplateError("");
+    try {
+      const { workbook } = await import("@/engine/result-exports");
+      const blob = await workbook([
+        columns.map((c) => c.key),
+        columns.map((c) => c.example),
+      ]);
+      save(tool.id + "-template.xlsx", blob);
+    } catch (e) {
+      setTemplateError(
+        e instanceof Error ? e.message : "Could not create a template.",
+      );
+    }
+  }
+  async function loadSheet(book: Sheets, index: number) {
+    setReading(true);
+    setError("");
+    reset();
+    selectSheet(index);
+    setSource("");
+    try {
+      const rows = await book[index].read();
+      if (!rows.length)
+        throw Error("This worksheet has no values. Choose another worksheet.");
+      if (rows.length > maxBatchRows + 1)
+        throw Error("Use up to " + maxBatchRows + " rows plus a header.");
+      // CSV in the local input field preserves leading zeros, quotes and line breaks.
+      // Values come from the workbook's cached results. No formulas are executed.
+      const text = rows
+        .map((row) =>
+          row.map((c) => '"' + c.text.replaceAll('"', '""') + '"').join(","),
+        )
+        .join("\n");
+      if (new TextEncoder().encode(text).length > maxBatchInput)
+        throw Error("Choose a smaller sheet. Parsed data must fit in 1 MB.");
+      setFormat("comma");
+      setHeader(true);
+      setSource(text);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not read this sheet.");
+    } finally {
+      setReading(false);
+    }
+  }
   function loadExample() {
+    setSheets([]);
     setFormat("json");
     setError("");
     reset();
@@ -43,9 +96,17 @@ export function BatchControls({
     setSource("");
     setError("");
     reset();
+    setSheets([]);
     try {
       if (!file.size || file.size > maxBatchInput)
         throw Error("Choose a nonempty file up to 1 MB.");
+      if (/\.xlsx$/i.test(file.name)) {
+        const { xlsxBook } = await import("@/engine/office");
+        const book = await xlsxBook(await file.arrayBuffer());
+        setSheets(book);
+        await loadSheet(book, 0);
+        return;
+      }
       const text = await readUtf8File(file);
       if (text.includes("\0"))
         throw Error("Choose UTF-8 text, CSV, TSV or JSON.");
@@ -54,7 +115,9 @@ export function BatchControls({
           ? "tab"
           : file.name.toLowerCase().endsWith(".json")
             ? "json"
-            : "comma",
+            : file.name.toLowerCase().endsWith(".psv")
+              ? "pipe"
+              : "comma",
       );
       setSource(text);
     } catch (e) {
@@ -82,6 +145,21 @@ export function BatchControls({
           ))}
         </div>
         <div className="batch-actions">
+          {sheets.length > 0 && (
+            <label>
+              Worksheet
+              <select
+                value={sheet}
+                onChange={(e) => void loadSheet(sheets, Number(e.target.value))}
+              >
+                {sheets.map((s, i) => (
+                  <option key={i} value={i}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <label>
             Format{" "}
             <select
@@ -112,6 +190,12 @@ export function BatchControls({
             </label>
           )}
         </div>
+        {sheets.length > 0 && (
+          <small>
+            Preview uses saved worksheet values as CSV. Switching sheets
+            replaces these rows.
+          </small>
+        )}
         <textarea
           aria-label="Batch data"
           rows={5}
@@ -128,7 +212,8 @@ export function BatchControls({
           hidden
           type="file"
           ref={input}
-          accept=".csv,.tsv,.json,.txt,.psv"
+          aria-label="Import batch file"
+          accept=".csv,.tsv,.json,.txt,.psv,.xlsx"
           onChange={(e) => {
             const file = e.target.files?.[0];
             if (file) void load(file);
@@ -158,6 +243,14 @@ export function BatchControls({
           </button>
           <button
             type="button"
+            className="button button-outline action-small"
+            onClick={() => void template()}
+          >
+            <Download size={16} />
+            Excel template
+          </button>
+          <button
+            type="button"
             className="button button-primary"
             disabled={!source.trim() || !!error}
             onClick={() => run({ source, format, header })}
@@ -166,9 +259,15 @@ export function BatchControls({
             Run batch
           </button>
         </div>
+        {templateError && (
+          <p role="alert" className="form-error">
+            {templateError}
+          </p>
+        )}
         <small>
-          Batch inputs stay in memory. Results include CSV and JSON downloads,
-          plus a ZIP for generated files.
+          Import XLSX, CSV, TSV, pipe-separated text or JSON up to 1 MB. Rows
+          stay in memory. Export results as a spreadsheet or download generated
+          files as a ZIP.
         </small>
       </fieldset>
     </details>

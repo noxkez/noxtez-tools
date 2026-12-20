@@ -10,10 +10,12 @@ The [current inventory](TOOL_INVENTORY.md) contains 1,029 tools in 17 categories
 | --- | --- |
 | Tool pages | 1,029 successful local HTTP responses with matching titles and workspaces |
 | Batch processing | 885 tools returned a nonempty result for their batch example |
-| Automated code tests | 219 passed, including execution, format validation and database tests |
-| Browser checks | Local PDF edits, photo, collage and WebM exports, mobile sponsorship order, Home navigation and Tez in Edge. Layout checks from 320 to 1,920 CSS pixels wide. |
+| Automated code checks | 225 tests across processing, validation, exports, database behavior and editor geometry |
+| Browser worker | 901 tool IDs exercised with examples or generated files. The run decodes output images and reopens nine PDF outputs. |
+| Interactive studios | 128 tools across PDF, image, media, code, data, file and everyday workflows. Coverage varies by workflow. |
+| Browser checks | PDF drawing, typed and image signatures, rotated pages, OCR, DOCX and XLSX round trips, WAV and AIFF samples, photo, collage, MP4 and WebM exports, mobile sponsorship order, Home navigation and Tez in Edge. Layout checks from 320 to 1,920 CSS pixels wide. |
 
-The page check verifies routing and rendering. The batch check uses sample data and verifies that a result was produced. Neither establishes accuracy for every possible input. Device memory, codecs, file size, and individual format limits still apply. Owner and community tests use an isolated database and test authentication. Live provider credentials, hosted infrastructure and production traffic were outside this check.
+The page check verifies routing and rendering. The 781 registered operation examples also pass the directory checks. The batch check uses sample data and verifies that a result was produced. Neither establishes accuracy for every possible input. Device memory, codecs, file size, and individual format limits still apply. Owner and community tests use an isolated database and test authentication. Live provider credentials, hosted infrastructure and production traffic were outside this check.
 
 ## Earlier 1,000-tool release
 
@@ -49,7 +51,7 @@ The previous 950 entries remain available. Ten of the 49 requests were covered b
 
 ## Limits and launch requirements
 
-- Direct PDF edits use top-level text objects and existing fonts. Some PDFs split text into many objects, encode glyphs unusually or embed text inside graphics. Check spacing and font coverage after editing. Text never automatically reflows. Whiteout only covers content. Editing a signed document can invalidate its signature. Handwritten marks are visual only.
+- Direct PDF edits use top-level text objects and existing fonts. Some PDFs split text into many objects, encode glyphs unusually or embed text inside graphics. Check spacing and font coverage after editing. Text never automatically reflows. Whiteout only covers content. Editing a signed document can invalidate its signature. Drawn, typed and imported signatures are visual marks without a digital certificate. Page conversions to text, DOCX and images support up to 80 pages per operation. DOCX contains extracted text. Whole-document PDF downloads preserve more document features than a page selection.
 - OCR runs locally on English image-only pages. Existing text layers are skipped. Review OCR output before use. PDF compression first looks for a smaller copy with the same document objects, retaining interactive fields, links and selectable text when verified. Optional compression flattening and PDF grayscale rasterize pages; they lose these features.
 - Bigha sizes vary. Choose the applicable square-foot definition. Sizing charts, name associations, traditional calendars and compass guidance are approximate. The educational health tools have limited scope. See the [coverage notes](REQUESTED_TOOLS.md).
-- This workspace has no public deployment or release commit. General AI responses require a configured provider. Public hosting, HTTPS, managed PostgreSQL, monitoring, backup restoration and hosted load tests remain outstanding. The local checks do not measure production traffic capacity. Operating costs depend on hosting, bandwidth, storage, backups and optional model usage. See [deployment](DEPLOYMENT.md) and the [roadmap](ROADMAP.md).
+- General AI responses require a configured provider. Verify monitoring, backup restoration and hosted load capacity separately. The local checks do not measure production traffic capacity. Operating costs depend on hosting, bandwidth, storage, backups and optional model usage. See [deployment](DEPLOYMENT.md) and the [roadmap](ROADMAP.md).

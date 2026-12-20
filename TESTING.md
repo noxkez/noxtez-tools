@@ -8,10 +8,25 @@
 
 Use **node scripts/local-assets.mjs** before executing tests directly on a fresh checkout. The **pnpm test** command stages these assets automatically.
 
+## Local production coverage
+
+Build with **pnpm build**, set **E2E_PRODUCTION=1**, then run **pnpm exec playwright test --workers=1** for the default browser suite. The fixture uses a separate database and mock authentication. Run dedicated password-mode tests with their own environment.
+
+- **all-inputs.spec.ts** exercises the compiled worker on 901 unique tool IDs. The test supplies field values and generates two PDFs and a PNG, checks for execution errors and empty output, decodes images, and reopens output PDFs. A nonempty result alone does not establish mathematical accuracy.
+- **sign-exports.spec.ts** uses touch emulation, rotates a PDF page, places a typed mark, moves and resizes it, downloads the marked file and checks page conversions. It also imports a scanned signature and opens DOCX and XLSX results in the independent document tools.
+- **editing.spec.ts**, **editors.spec.ts**, **studio.spec.ts** and the domain-specific browser tests exercise the interactive studios. The video test verifies playback and checks MP4 when the browser offers it.
+- **advanced-exports.test.ts** generates XLSX templates for all 885 batch-enabled tools and passes the saved cells through input validation. It also checks spreadsheet data types, neutralization of spreadsheet formulas, PCM byte order, track declarations and signature bounds.
+
+To check the catalog routes, start the production build on port 3000 and run **node scripts/check-local-routes.mjs**. To run the worker, document, media, game, personal, business and data tests together, use this command after setting **E2E_PRODUCTION=1**.
+
+```sh
+pnpm exec playwright test sign-exports.spec editors.spec all-inputs.spec studio-edit-resume.spec studio.spec everyday.spec expanded.spec video-audio.spec video-clip.spec video-transcode.spec video-inspection.spec career.spec csv-file-batch.spec csv-delimiters.spec csv-reconciliation.spec csv-reshape.spec csv-schema.spec office-tools.spec subtitles.spec invoice-review.spec sales-analysis.spec regional-text.spec prompt-output-eval.spec recall.spec lead-follow-up.spec ai-usage-log.spec invoice-maker.spec editing.spec video-directory.spec --timeout=85000 v2.spec --workers=1
+```
+
 Record execution results and live-service gaps in [release status](RELEASE_STATUS.md).
 
 
-The directory suite checks title lookups and route constraints for 1,000 tools. It runs 781 operation examples, tests each measurement unit in both directions, compares 50 calculators with numerical fixtures, checks 30 text and data outputs, and reopens the output of four additional page operations. The existing fixtures cover the original 36 tools. The Edge worker test sends the 861 non-PDF examples through the compiled engine. Tests cover representative examples and selected negative cases. They do not independently establish the accuracy of every formula for all inputs or verify barcode readability on physical scanners.
+The catalog has 1,029 entries. The original directory suite checks title lookups and route constraints for its first 1,000 tools. It runs 781 operation examples, tests each measurement unit in both directions, compares 50 calculators with numerical fixtures, checks 30 text and data outputs, and reopens the output of four additional page operations. The existing fixtures cover the original 36 tools. The Edge worker test sends the 861 non-PDF examples through the compiled engine. Tests cover representative examples and selected negative cases. They do not independently establish the accuracy of every formula for all inputs or verify barcode readability on physical scanners.
 
 With the full catalog enabled on port 3000, run **node scripts/check-local-routes.mjs** to compare the local sitemap and inventory, fetch each tool workspace, and check the owner sign-in form. The script only reads localhost.
 

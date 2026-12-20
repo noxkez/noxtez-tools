@@ -75,13 +75,11 @@ test("source-aware file routing and custom formatting keep code inert", async ({
   await page.goto("/");
   await expect(page.locator("html")).toHaveAttribute("data-large", /^[01]$/);
   const source = "window.shouldNotRun=true;function sum(a,b){return a+b}";
-  await page
-    .getByLabel("Choose files", { exact: true })
-    .setInputFiles({
-      name: "example.js",
-      mimeType: "text/javascript",
-      buffer: Buffer.from(source),
-    });
+  await page.getByLabel("Choose files", { exact: true }).setInputFiles({
+    name: "example.js",
+    mimeType: "text/javascript",
+    buffer: Buffer.from(source),
+  });
   const actions = page.getByRole("group", { name: "Tools for example.js" });
   await expect(actions.getByText("SQL Formatter")).toHaveCount(0);
   await actions.getByRole("button", { name: "JavaScript Formatter" }).click();
@@ -96,17 +94,80 @@ test("source-aware file routing and custom formatting keep code inert", async ({
   ).toBeUndefined();
 });
 
-test("UTF-8 import and individual batch exports can be reused without inserting files in the original input",async({page})=>{
+test("UTF-8 import and individual batch exports can be reused without inserting files in the original input", async ({
+  page,
+}) => {
   await page.goto("/tools/qr-code");
-  await expect(page.locator("html")).toHaveAttribute("data-large",/^[01]$/);
-  await page.getByLabel("Open local file").setInputFiles({name:"message.txt",mimeType:"text/plain",buffer:Buffer.from("Hello, world")});
-  await expect(page.getByLabel("Source text",{exact:true})).toHaveValue("Hello, world");
+  await expect(page.locator("html")).toHaveAttribute("data-large", /^[01]$/);
+  await page
+    .getByLabel("Open local file")
+    .setInputFiles({
+      name: "message.txt",
+      mimeType: "text/plain",
+      buffer: Buffer.from("Hello, world"),
+    });
+  await expect(page.getByLabel("Source text", { exact: true })).toHaveValue(
+    "Hello, world",
+  );
   await page.locator(".batch-panel summary").click();
   await page.getByLabel("Batch data").fill("$text\nfirst\nsecond");
   await page.getByLabel("Batch data").press("Control+Enter");
-  await page.getByRole("button",{name:"Use result in another tool"}).click();
-  const options=page.getByRole("dialog",{name:"Compatible tools"});
-  await options.getByLabel("Continue with").selectOption({label:"qr-code-results.json"});
-  await options.getByRole("button",{name:"JSON Formatter",exact:true}).click();
-  await expect(page.getByLabel("Source text",{exact:true})).toHaveValue(/1-1-qr-code.png/);
+  await page
+    .getByRole("button", { name: "Use result in another tool" })
+    .click();
+  const options = page.getByRole("dialog", { name: "Compatible tools" });
+  await options
+    .getByLabel("Continue with")
+    .selectOption({ label: "qr-code-results.json" });
+  await options
+    .getByRole("button", { name: "JSON Formatter", exact: true })
+    .click();
+  await expect(page.getByLabel("Source text", { exact: true })).toHaveValue(
+    /1-1-qr-code.png/,
+  );
+});
+
+test("batch template round-trips through Excel import and the tool worker on a phone", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/tools/word-count");
+  await page.locator("html[data-large]").waitFor();
+  const batch = page.locator(".batch-panel");
+  await batch.locator("summary").click();
+  const template = page.waitForEvent("download");
+  await batch.getByRole("button", { name: "Excel template" }).click();
+  const xlsx = await template;
+  expect(xlsx.suggestedFilename()).toBe("word-count-template.xlsx");
+  await batch
+    .getByLabel("Import batch file")
+    .setInputFiles({
+      name: "example.xlsx",
+      mimeType:
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      buffer: await readFile(await xlsx.path()),
+    });
+  await expect(batch.getByLabel("Batch data")).toHaveValue(/^"\$text"\n".+"/);
+  await batch.getByRole("button", { name: "Run batch" }).click();
+  await expect(page.locator(".result-table tbody tr")).toHaveCount(1);
+  await expect(page.locator(".result-table tbody")).toContainText("Words");
+  await page.getByLabel("Result format", { exact: true }).selectOption("XLSX");
+  const result = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Save export" }).click();
+  expect(
+    Object.keys(unzipSync(await readFile(await (await result).path()))),
+  ).toContain("xl/worksheets/sheet1.xml");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    360,
+  );
+  await batch
+    .getByLabel("Import batch file")
+    .setInputFiles({
+      name: "broken.xlsx",
+      mimeType:
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      buffer: Buffer.from("not a workbook"),
+    });
+  await expect(batch.getByRole("alert")).toBeVisible();
+  await expect(batch.getByRole("button", { name: "Run batch" })).toBeDisabled();
 });

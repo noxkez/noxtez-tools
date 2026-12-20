@@ -28,5 +28,6 @@ test("local editor routing allows larger media and still checks type and parser 
   }
   await validateFiles(getTool("pdf-merge")!,[files[0][1],files[0][1],files[0][1]]);
   await assert.rejects(validateFiles(getTool("pdf-editor")!,[files[1][1]]));
-  await assert.rejects(validateFiles(getTool("video-extract-audio")!,[files[2][1]]));
+  await validateFiles(getTool("video-extract-audio")!,[files[2][1]]);
+  await assert.rejects(validateFiles(getTool("video-extract-audio")!,[files[1][1]]));
 });

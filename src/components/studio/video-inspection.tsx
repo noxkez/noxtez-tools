@@ -1,4 +1,5 @@
 "use client";
+import {ExportCenter} from "../export-center";
 
 import {useEffect,useRef,useState} from "react";
 import {Download} from "lucide-react";
@@ -69,7 +70,7 @@ export default function VideoInspection({files,id}:EditorProps){
         <div><dt>Source MIME type</dt><dd>{info.mime}</dd></div>
         <div><dt>Estimated overall bitrate</dt><dd>{(info.averageBitsPerSecond/1000).toFixed(1)} kb/s</dd></div>
       </dl><p>Bitrate is estimated from the whole file size and duration. This report does not infer codecs, frame rate, or individual audio tracks.</p>
-      <button type="button" className="button button-primary" onClick={downloadInfo}><Download size={16} aria-hidden="true"/>Download metadata JSON</button></>
+      <button type="button" className="button button-primary" onClick={downloadInfo}><Download size={16} aria-hidden="true"/>Download metadata JSON</button><ExportCenter id="video-metadata" title="Video metadata" rows={Object.entries(info).map(([field,value])=>({field,value:String(value)}))}/></>
       :<><p>Capture evenly spaced frames from a time range. Times are sampling positions; the browser selects the nearest decodable frame.</p>
       <div className="field-grid">
         <label className="field"><span>Frames</span><input type="number" min={1} max={MAX_VIDEO_STILLS} value={count} disabled={!!running.current} onChange={e=>{setCount(e.target.value);setResult(null);}}/></label>

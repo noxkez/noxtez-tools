@@ -50,8 +50,8 @@ test("phone file drop opens the CSV append workspace with both local files",asyn
   ]);
   await page.getByRole("button",{name:"Append CSV Files",exact:true}).click();
   await expect(page).toHaveURL(/\/tools\/csv-append$/);
-  await expect(page.getByText("1. march.csv",{exact:true})).toBeVisible();
-  await expect(page.getByText("2. april.csv",{exact:true})).toBeVisible();
+  await expect(page.getByRole("list",{name:"Append order"}).getByText("1. march.csv",{exact:true})).toBeVisible();
+  await expect(page.getByRole("list",{name:"Append order"}).getByText("2. april.csv",{exact:true})).toBeVisible();
   await page.getByRole("button",{name:"Append CSV files",exact:true}).click();
   await expect(page.getByText("2 data rows in 1 file.")).toBeVisible();
 });

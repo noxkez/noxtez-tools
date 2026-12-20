@@ -6,7 +6,7 @@ export const videoOutputFps=30;
 const minVideoBps=100_000,maxVideoBps=6_000_000,audioBps=96_000;
 export type VideoSource={width:number;height:number;seconds:number};
 export type VideoQuality="compact"|"balanced"|"detail";
-export type VideoPlan=VideoSource&{videoBps:number;audioBps:number;estimatedBytes:number;keepAudio:boolean};
+export type VideoPlan=VideoSource&{container?:Container;videoBps:number;audioBps:number;estimatedBytes:number;keepAudio:boolean};
 type CaptureVideo=HTMLVideoElement&{captureStream?:()=>MediaStream;mozCaptureStream?:()=>MediaStream};
 const qualityPerPixel={compact:.7,balanced:1.5,detail:3};
 const extent={216:[384,216],360:[640,360],480:[854,480],720:[1280,720],1080:[1920,1080]} as const;
@@ -38,14 +38,19 @@ export function planVideo(source:VideoSource,options:{resolution:VideoResolution
   return {width:outWidth,height:outHeight,seconds,videoBps,audioBps:sound,estimatedBytes,keepAudio:options.keepAudio};
 }
 
-function getRecordingType(audio:boolean){
+export type Container = "WebM" | "MP4";
+function getRecordingType(audio:boolean,container:Container="WebM"){
   if(typeof MediaRecorder==="undefined")return undefined;
+  if(container==="MP4"){
+    const extra=audio?",mp4a.40.2":"";
+    return ["avc1.42E01E","avc1.4D401F","avc1.640028","avc1"].map(codec=>"video/mp4;codecs="+codec+extra).find(t=>MediaRecorder.isTypeSupported(t));
+  }
   // Request a named container and codecs; do not accept a platform default.
   return (audio?["video/webm;codecs=vp8,opus","video/webm;codecs=vp9,opus"]:["video/webm;codecs=vp8","video/webm;codecs=vp9"])
     .find(type=>MediaRecorder.isTypeSupported(type));
 }
-export function canEncodeVideo(audio:boolean){
-  if(typeof HTMLCanvasElement==="undefined"||typeof HTMLCanvasElement.prototype.captureStream!=="function"||!getRecordingType(audio))return false;
+export function canEncodeVideo(audio:boolean,container:Container="WebM"){
+  if(typeof HTMLCanvasElement==="undefined"||typeof HTMLCanvasElement.prototype.captureStream!=="function"||!getRecordingType(audio,container))return false;
   if(!audio)return true;
   const video=HTMLVideoElement.prototype as CaptureVideo;
   return typeof (video.captureStream??video.mozCaptureStream)==="function";
@@ -121,11 +126,40 @@ export async function readVideoWebmTracks(blob:Blob){
   throw new Error("The browser’s WebM tracks could not be verified.");
 }
 
-export async function encodeLocalVideo(video:HTMLVideoElement,plan:VideoPlan,signal:AbortSignal,onProgress:(n:number)=>void,edit?:{start:number;end:number;rate:number;paint:(ctx:CanvasRenderingContext2D)=>void}){
+// MediaRecorder can return fragmented MP4. Count the declared tracks from the
+// movie header before making a new recording available to the user.
+export async function readMp4Tracks(blob:Blob){
+ const bytes=new Uint8Array(await blob.slice(0,2_000_000).arrayBuffer());
+ const view=new DataView(bytes.buffer);
+ const tag=(p:number)=>String.fromCharCode(...bytes.subarray(p,p+4));
+ if(tag(4)!=="ftyp")throw Error("The recorder did not produce MP4.");
+ let audio=0,video=0;
+ function read(start:number,end:number,depth:number){
+   const path=["moov","trak","mdia","hdlr"];
+   for(let i=start;i+8<=end;){
+     const size=view.getUint32(i);const type=tag(i+4);
+     if(size<8||i+size>end)break;
+     if(type===path[depth]){
+       if(depth!==3)read(i+8,i+size,depth+1);
+       else if(size>=20){
+         if(tag(i+16)==="vide")video++;
+         if(tag(i+16)==="soun")audio++;
+       }
+     }
+     i+=size;
+   }
+ }
+ read(0,bytes.length,0);
+ if(!video)throw Error("The browser did not return a readable MP4 video. Try WebM.");
+ return {audio,video};
+}
+export async function encodeLocalVideo(video:HTMLVideoElement,plan:VideoPlan,signal:AbortSignal,onProgress:(n:number)=>void,edit?:{container?:Container;start:number;end:number;rate:number;paint:(ctx:CanvasRenderingContext2D)=>void}){
   const from=edit?.start??0, to=edit?.end??plan.seconds, rate=edit?.rate??1;
   if(![from,to,rate].every(Number.isFinite)||from<0||rate<.5||rate>2||to>video.duration+.02||to<=from||Math.abs((to-from)/rate-plan.seconds)>.02)throw Error("Check the clip range and speed.");
-  const mimeType=getRecordingType(plan.keepAudio);
-  if(!mimeType||!canEncodeVideo(plan.keepAudio))throw new Error(plan.keepAudio?"This browser cannot reliably keep audio in WebM. Use a supported browser, or explicitly choose No audio.":"This browser cannot record WebM. Try a recent desktop Chrome or Edge.");
+  const container=edit?.container??plan.container??"WebM";
+  const mimeType=getRecordingType(plan.keepAudio,container);
+  if(container==="MP4"&&!canEncodeVideo(plan.keepAudio,container))throw Error("MP4 recording is unavailable for this audio setting. Try WebM.");
+  if(!mimeType||!canEncodeVideo(plan.keepAudio,container))throw new Error(plan.keepAudio?"This browser cannot reliably keep audio in WebM. Use a supported browser, or explicitly choose No audio.":"This browser cannot record WebM. Try a recent desktop Chrome or Edge.");
   if(document.hidden)throw new Error("Keep this tab visible during encoding.");
   signal.throwIfAborted();
   const previous={muted:video.muted,rate:video.playbackRate,controls:video.controls};
@@ -198,11 +232,11 @@ export async function encodeLocalVideo(video:HTMLVideoElement,plan:VideoPlan,sig
         if(total>maxVideoOutputBytes){fail(new Error("Output exceeded 40 MB. Choose a lower quality or resolution."));return;}
         chunks.push(event.data);
       };
-      recorder.onerror=()=>fail(new Error("The browser could not finish encoding WebM."));
+      recorder.onerror=()=>fail(new Error("The browser could not finish encoding this video."));
       recorder.onstop=()=>{
         if(finished)return;
         if(!ended||!chunks.length){fail(new Error("The recording ended before the full video was ready."));return;}
-        clean();resolve(new Blob(chunks,{type:"video/webm"}));
+        clean();resolve(new Blob(chunks,{type:container==="MP4"?"video/mp4":"video/webm"}));
       };
       signal.addEventListener("abort",abort,{once:true});document.addEventListener("visibilitychange",visibility);
       video.addEventListener("ended",done,{once:true});video.addEventListener("error",decodeFailed,{once:true});
@@ -210,8 +244,8 @@ export async function encodeLocalVideo(video:HTMLVideoElement,plan:VideoPlan,sig
       catch{fail(new Error("The browser could not start encoding with these settings."));}
     });
     signal.throwIfAborted();
-    const blob=await withWebmDuration(recorded,plan.seconds*1000);
-    const tracks=await readVideoWebmTracks(blob);
+    const blob=container==="MP4"?recorded:await withWebmDuration(recorded,plan.seconds*1000);
+    const tracks=await (container==="MP4"?readMp4Tracks(blob):readVideoWebmTracks(blob));
     signal.throwIfAborted();
     if(tracks.video!==1||tracks.audio!==(plan.keepAudio?1:0))throw new Error("The output tracks did not match your selection. Nothing was downloaded.");
     onProgress(1);

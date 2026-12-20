@@ -3,7 +3,7 @@ import {test,expect} from "@playwright/test";
 import { daily } from "../../src/lib/directory/daily";
 import { calculators } from "../../src/lib/directory/calculators";
 import { operations } from "../../src/lib/operations";
-import { getTool } from "../../src/lib/catalog";
+import { getTool,tools } from "../../src/lib/catalog";
 
 test("new catalog samples work in the production browser worker",async({page})=>{
   test.setTimeout(150000);
@@ -43,7 +43,7 @@ test("profile data controls and fixed community viewport",async({page})=>{
   await page.goto("/tools/json-format");
   await page.getByRole("button",{name:"Save tool"}).click();
   await page.getByRole("button",{name:"Profile and settings"}).click();
-  await expect(page.getByRole("button",{name:"Upload photo"})).toBeVisible();
+  await expect(page.getByRole("button",{name:"Choose local photo"})).toBeVisible();
   await page.screenshot({path:"test-results/profile.png"});
   await page.getByRole("button",{name:"Data settings"}).click();
   await page.getByRole("button",{name:"Clear browser data"}).click();
@@ -66,7 +66,7 @@ test("directory, about, sponsorship and tool pages fit small screens",async({pag
   for (const path of ["/about","/contact","/tools","/tools/pdf-merge","/tools/geo-area","/tools/barcode-ean13"]){
     await page.goto(path);
     await expect(page.locator("main h1")).toBeVisible();
-    if(path==="/tools")await expect(page.locator(".result-count")).toContainText((1008+workflowTools.length)+" tools");
+    if(path==="/tools")await expect(page.locator(".result-count")).toContainText(tools.length+" tools");
     if(path==="/tools/barcode-ean13"){
       await page.getByRole("button",{name:"Use sample"}).click();
       await page.getByRole("button",{name:"Run tool"}).click();

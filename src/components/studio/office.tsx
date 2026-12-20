@@ -1,4 +1,5 @@
 "use client";
+import {ExportCenter} from "../export-center";
 import {useEffect,useState} from "react";
 import {docxText,xlsxBook,sheetCsv,type SheetCell} from "@/engine/office";
 import {Copy,save,errorText,type EditorProps} from "./common";
@@ -48,7 +49,7 @@ export default function OfficeEditor({id,files}:EditorProps){
     {text!==null&&(text?
       <><label>Document body text<textarea readOnly style={{display:"block",width:"100%",resize:"vertical"}} rows={10} value={text.slice(0,30_000)}/></label>
       {text.length>30_000&&<p>Preview shows the first 30,000 characters. Copy and download include all extracted text.</p>}
-      <div className="button-row"><Copy text={text} label="Copy text"/><button className="button button-primary" onClick={()=>save(name+".txt",text)}>Download TXT</button></div></>
+      <div className="button-row"><Copy text={text} label="Copy text"/><button className="button button-primary" onClick={()=>save(name+".txt",text)}>Download TXT</button></div><ExportCenter id={id} title="Document text" text={text}/></>
       :<p role="status">No extractable body text was found.</p>)}
     {rows&&(rows.length?<><p>{rows.length.toLocaleString()} rows · {rows[0].length} columns · preview shows up to 20 rows and 12 columns</p>
       <div role="region" aria-label="Worksheet preview" tabIndex={0} style={{overflow:"auto",maxWidth:"100%",maxHeight:"24rem"}}>
@@ -59,6 +60,7 @@ export default function OfficeEditor({id,files}:EditorProps){
       </div>
       <p>CSV contains all values in the selected sheet, not Excel formatting. Dates stored as numbers remain numbers. Formula cells use saved results when available and are blank otherwise. Formulas never run.</p>
       <button className="button button-primary" onClick={()=>save(name+"-"+sheets[selected].name.replace(/[^\p{L}\p{N}_-]/gu,"_")+".csv",new Blob([sheetCsv(rows)],{type:"text/csv;charset=utf-8"}))}>Download CSV</button>
+      <ExportCenter id={id} title={sheets[selected].name} table={rows.map(row=>row.map(cell=>cell.numeric && Number.isFinite(Number(cell.text))?Number(cell.text):cell.text))}/>
     </>:<p role="status">This worksheet has no saved cell values.</p>)}
   </div>;
 }

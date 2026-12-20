@@ -83,10 +83,11 @@ test("all photo tools preview real pixels and export valid images",async({page})
 test("PDF studio loads conversion and page workflows and reopens generated outputs",async({page})=>{
  const doc=await PDFDocument.create();const p=doc.addPage([360,440]);p.drawText("Test Suite",{x:50,y:100,size:28});doc.addPage([400,550]);
  const buffer=Buffer.from(await doc.save());
- for(const {id} of group("pdf")){
+ for(const {id} of [...group("pdf"),...studioTools.filter(t=>t.id==="pdf-sign")]){
   const s=await open(page,id);
   await s.getByLabel("Open local file").setInputFiles({name:"a.pdf",buffer,mimeType:"application/pdf"});
-  await expect(s.locator("[role=status]")).toHaveCount(0);
+  if(id==="pdf-sign")await expect(s.locator(".pdf-editor")).toHaveAttribute("aria-busy","false");
+  else await expect(s.locator("[role=status]")).toHaveCount(0);
   if(id==="pdf-to-text"){
     const txt=await download(page,"Download TXT");expect(txt.toString()).toContain("Test Suite");continue;
   }
@@ -94,13 +95,16 @@ test("PDF studio loads conversion and page workflows and reopens generated outpu
     await s.getByRole("button",{name:"Later"}).first().click();
     await s.getByRole("button",{name:"Rotate"}).first().click();
   }else{
-    await expect(s.locator(".page-frame canvas")).toHaveAttribute("height","1200");
+    if(id==="pdf-sign")await expect(s.locator(".page-frame canvas")).toBeVisible();
+    else await expect(s.locator(".page-frame canvas")).toHaveAttribute("height","1200");
     if(id==="pdf-reader"){await s.getByText("Next").click();await expect(s.getByText("2 / 2")).toBeVisible();continue;}
     if(id==="pdf-compress"){await s.getByRole("button",{name:"Compress and save"}).click();await expect(s.getByText(/No smaller copy was found without losing features/)).toBeVisible();continue;}
     if(id==="pdf-to-images"){const zip=await download(page,"Download images ZIP");expect(Object.keys(unzipSync(zip))).toHaveLength(2);continue;}
     if(id==="pdf-sign"){
+     await s.locator(".signature-pad").evaluate(el=>el.scrollIntoView({block:"center",behavior:"instant"}));
      const box=(await s.locator(".signature-pad").boundingBox())!;
      await page.mouse.move(box.x+20,box.y+25);await page.mouse.down();await page.mouse.move(box.x+90,box.y+45,{steps:6});await page.mouse.up();
+     await expect(s.getByRole("button",{name:"Place signature"})).toBeEnabled();
     }
     if(id==="pdf-sign"||id==="pdf-editor")await s.locator(".page-frame canvas").click();
   }
@@ -173,6 +177,9 @@ test("audio processing and video frame download",async({page})=>{
     await s.getByLabel("Open local file").setInputFiles({name:"test.wav",mimeType:"audio/wav",buffer:b});
     await s.getByText("Prepare preview").click();const wav=await download(page,"Download WAV");
     expect(wav.toString("ascii",0,4)).toBe("RIFF");expect(wav.readUInt16LE(22)).toBe(id==="audio-mono"?1:2);
+    const aiff=await download(page,"Download AIFF");
+    expect(aiff.toString("ascii",8,12)).toBe("AIFF");expect(aiff.readUInt16BE(20)).toBe(wav.readUInt16LE(22));
+    expect(aiff.subarray(54).swap16().equals(wav.subarray(44))).toBe(true);
   }
  }
 });

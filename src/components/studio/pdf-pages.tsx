@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 
@@ -179,57 +179,5 @@ export function Pages({
         />
       ))}
     </aside>
-  );
-}
-export function SignPad({ set }: { set: (png: string) => void }) {
-  const pad = useRef<HTMLCanvasElement>(null);
-  function pen(e: PointerEvent<HTMLCanvasElement>) {
-    const c = e.currentTarget,
-      r = c.getBoundingClientRect(),
-      ctx = c.getContext("2d")!;
-    const x = ((e.clientX - r.left) * c.width) / r.width,
-      y = ((e.clientY - r.top) * c.height) / r.height;
-    if (e.type === "pointerdown") {
-      c.setPointerCapture(e.pointerId);
-      ctx.beginPath();
-      ctx.moveTo(x, y);
-      return;
-    }
-    if (!c.hasPointerCapture(e.pointerId)) return;
-    ctx.lineWidth = 5;
-    ctx.strokeStyle = "#19356d";
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
-    ctx.lineTo(x, y);
-    ctx.stroke();
-    if (e.type === "pointerup") {
-      c.releasePointerCapture(e.pointerId);
-      set(c.toDataURL("image/png"));
-    }
-  }
-  return (
-    <>
-      <p>Sign below, then drag a box on the document to place the signature.</p>
-      <canvas
-        ref={pad}
-        width={560}
-        height={235}
-        className="ink-pad"
-        aria-label="Signature pad"
-        onPointerDown={pen}
-        onPointerMove={pen}
-        onPointerUp={pen}
-      />
-      <button
-        className="button destructive"
-        type="button"
-        onClick={() => {
-          pad.current?.getContext("2d")?.clearRect(0, 0, 560, 235);
-          set("");
-        }}
-      >
-        Clear signature
-      </button>
-    </>
   );
 }

@@ -39,18 +39,19 @@ test("PDF Editor uses real pages, embeds a drawn signature, appends another PDF 
   await expect(btn(page, "Undo")).toBeEnabled();
   const extra = await PDFDocument.create();
   extra.addPage([200, 330]);
-  await page
-    .getByLabel("Append PDF")
-    .setInputFiles({
-      name: "more.pdf",
-      mimeType: "application/pdf",
-      buffer: Buffer.from(await extra.save()),
-    });
+  await page.getByLabel("Append PDF").setInputFiles({
+    name: "more.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from(await extra.save()),
+  });
   await expect(page.getByLabel("Page number").locator("option")).toHaveCount(4);
   const saved = await PDFDocument.load(await download(page, "Download PDF"));
   expect(saved.getPageCount()).toBe(4);
   expect(saved.getPage(3).getWidth()).toBe(200);
   expect(saved.getPage(0).node.Resources()?.toString()).toContain("/Image");
+  await page.setViewportSize({ width: 620, height: 844 });
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  expect((await canvas.boundingBox())!.y).toBeLessThan(345);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   await expect(canvas).toBeInViewport();
@@ -117,7 +118,7 @@ test("photo preview and exported pixels follow rotation, caption and collage lay
     1800, 3200,
   ]);
 });
-test("video editor trims and rotates a local recording and exports playable WebM", async ({
+test("video editor trims and rotates a local recording and exports playable WebM and available MP4", async ({
   page,
 }) => {
   await open(page, "video-editor");
@@ -168,13 +169,11 @@ test("video editor trims and rotates a local recording and exports playable WebM
     2300,
   );
 
-  await page
-    .getByLabel("Open local file")
-    .setInputFiles({
-      name: "clip.webm",
-      mimeType: "video/webm",
-      buffer: Buffer.from(await input.arrayBuffer()),
-    });
+  await page.getByLabel("Open local file").setInputFiles({
+    name: "clip.webm",
+    mimeType: "video/webm",
+    buffer: Buffer.from(await input.arrayBuffer()),
+  });
   await expect(btn(page, "Export WebM")).toBeEnabled();
   await page.getByLabel("Start (s)").fill("0.4");
   await page.getByLabel("End (s)").fill("1.8");
@@ -191,6 +190,21 @@ test("video editor trims and rotates a local recording and exports playable WebM
   expect(
     (await download(page, "Download WebM")).subarray(0, 4).toString("hex"),
   ).toBe("1a45dfa3");
+  await btn(page, "Export").click();
+  const fmt = page.getByLabel("Video format");
+  if (await fmt.locator('option[value="MP4"]').isEnabled()) {
+    await fmt.selectOption("MP4");
+    await btn(page, "Export MP4").click();
+    await expect(player).toBeVisible({ timeout: 25000 });
+    const file = await download(page, "Download MP4");
+    expect(file.toString("ascii", 4, 8)).toBe("ftyp");
+    await expect
+      .poll(() =>
+        player.evaluate((v: HTMLVideoElement) => [v.videoWidth, v.videoHeight]),
+      )
+      .toEqual([72, 128]);
+    console.log("MP4 playback verified");
+  } else await expect(page.getByText(/MP4 needs H.264/)).toBeVisible();
 });
 test("Home returns to the upload area and the bot restores keyboard focus", async ({
   page,

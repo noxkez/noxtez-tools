@@ -5,7 +5,6 @@ import {Download,FileAudio} from "lucide-react";
 import {save,type EditorProps} from "./common";
 import {exportWav} from "./media";
 
-const maxBytes=25_000_000;
 const maxSeconds=60;
 const sampleRate=48_000;
 const unsupportedAudio="No usable audio was decoded. This video may have no audio track, or your browser may not support its audio codec. Try a WebM with Opus or an MP4 with AAC.";
@@ -74,7 +73,7 @@ export default function VideoAudio({files}:EditorProps){
   setProblem(undefined);
   setOutput(undefined);
   try{
-   if(file.size<1||file.size>maxBytes)throw new Error("Choose a nonempty video up to 25 MB.");
+   if(file.size<1)throw new Error("Choose a nonempty video.");
    await inspectVideo(file,work.signal);
    if(!window.OfflineAudioContext)throw new Error("This browser does not support local audio decoding.");
    let audio:AudioBuffer;
@@ -98,14 +97,15 @@ export default function VideoAudio({files}:EditorProps){
  }
 
  return <section className="visual-output" aria-label="Extract audio from video">
-  <p>Extract a supported mono or stereo audio track as a 48 kHz, 16-bit PCM WAV. Use a video up to 60 seconds and 25 MB. Codec support varies by browser; the video is processed on this device.</p>
+  <p>Extract a supported mono or stereo audio track as a 48 kHz, 16-bit PCM WAV or AIFF. Use a video up to 60 seconds. The browser processes it locally using the codecs on your device.</p>
   <div className="processor-actions"><button type="button" className="button button-primary" disabled={!file||busy} onClick={()=>void extract()}><FileAudio size={16} aria-hidden="true"/>{busy?"Extracting audio…":"Extract audio"}</button></div>
   {busy&&<p role="status">Reading and decoding audio…</p>}
   {problem?.file===file&&problem&&<p role="alert">{problem.text}</p>}
   {result&&file&&<>
    <p role="status">{result.duration.toFixed(2)} seconds · {result.channels===1?"Mono":"Stereo"} · 48 kHz PCM</p>
    {preview?.blob===result.blob&&<audio src={preview.url} controls aria-label="Extracted audio"/>}
-   <div className="processor-actions"><button type="button" className="button button-outline" onClick={()=>save((file.name.replace(/\.[^.]+$/,"")||"video")+"-audio.wav",result.blob)}><Download size={16} aria-hidden="true"/>Download WAV</button></div>
+   <div className="processor-actions"><button type="button" className="button button-outline" onClick={()=>save((file.name.replace(/\.[^.]+$/,"")||"video")+"-audio.wav",result.blob)}><Download size={16} aria-hidden="true"/>Download WAV</button>
+    <button type="button" className="button button-outline" onClick={async()=>{try{const {aiffFromPcm}=await import("@/engine/audio-aiff");save("audio.aiff",await aiffFromPcm(result.blob))}catch(error){setProblem({file,text:error instanceof Error?error.message:"Could not encode AIFF."})}}}><Download size={16}/>Download AIFF</button></div>
   </>}
  </section>;
 }

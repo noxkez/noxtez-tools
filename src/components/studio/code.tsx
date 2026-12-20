@@ -1,4 +1,5 @@
 "use client";
+import {ExportCenter} from "../export-center";
 import { useEffect, useState } from "react";
 import { Copy, save, type EditorProps } from "./common";
 const examples: Record<string, string> = {
@@ -156,7 +157,7 @@ export default function Code({ id, files }: EditorProps) {
         )}
       </div>
       {error && <p role="alert">{error}</p>}
-      <pre className="answer">{out}</pre>
+      <pre className="answer">{out}</pre>{out&&<ExportCenter id={id} title={lang+" result"} text={out}/>}
     </div>
   );
 }

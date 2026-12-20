@@ -1,4 +1,5 @@
 "use client";
+import {ExportCenter} from "../export-center";
 import { useState, useEffect, type ReactNode } from "react";
 import { Copy, type EditorProps } from "./common";
 const range = (n: number) => Array.from({ length: n }, (_, i) => i);
@@ -301,7 +302,7 @@ function Timer({ id }: { id: string }) {
   return (
     <>
       {cube ? (
-        <div className="answer">{moves}</div>
+        <><div className="answer">{moves}</div><ExportCenter id="scramble" title="Cube scramble" text={moves}/></>
       ) : (
         !score && (
           <div className="visual-row">
@@ -489,7 +490,7 @@ function Draw({ id }: { id: string }) {
       {result && (
         <>
           <output className="answer">{result}</output>
-          <Copy text={result} />
+          <Copy text={result} /><ExportCenter id={id} title={id} text={result}/>
         </>
       )}
       {santa && roster.length > 0 && (

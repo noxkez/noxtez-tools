@@ -1,4 +1,5 @@
 "use client";
+import {ExportCenter} from "../export-center";
 import {readUtf8File} from "@/lib/files";
 import {useEffect,useState} from "react";
 import {parseCsv} from "@/engine/csv";
@@ -71,6 +72,7 @@ export default function CsvReshape({files}:EditorProps){
       <div className="result-table"><table><thead><tr>{result.headers.slice(0,12).map(name=><th scope="col" key={name}>{name}</th>)}</tr></thead>
         <tbody>{result.data.slice(0,10).map((row,i)=><tr key={i}>{row.slice(0,12).map((value,j)=><td key={j}>{value}</td>)}</tr>)}</tbody></table></div>
       <button type="button" className="button button-outline" onClick={()=>save("reshaped.csv",new Blob([encodeReshapedCsv(result,mode==="pivot")],{type:"text/csv;charset=utf-8"}))}>Download full CSV</button>
+      <ExportCenter id="reshaped" title="Reshaped table" table={[result.headers,...result.data]}/>
     </section>}
   </div>;
 }

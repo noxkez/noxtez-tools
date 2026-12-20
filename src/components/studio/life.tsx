@@ -1,4 +1,5 @@
 "use client";
+import {ExportCenter} from "../export-center";
 import { useState, useEffect, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import { Copy, save, type EditorProps } from "./common";
@@ -685,6 +686,7 @@ export default function Life({ id }: EditorProps) {
           )}
         </div>
       )}
+      {answer&&<ExportCenter id={id} title={id.replaceAll("-"," ")} text={answer}/>}
       {footer && <div>{footer}</div>}
     </div>
   );

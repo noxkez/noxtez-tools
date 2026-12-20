@@ -967,7 +967,7 @@
   border-radius: 8px;
   padding: 8px 10px;
 }
-@media (max-width: 600px) {
+@media (max-width: 760px) {
   .nx .tool-heading:has(+ .immersive) {
     display: flex;
     flex-direction: row;
@@ -1014,4 +1014,360 @@
   flex: none;
   white-space: nowrap;
   margin-right: 0;
+}
+.nx .export-center {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  gap: 6px;
+}
+.nx .export-center > div,
+.nx .focus-utilities {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+.nx .export-center label {
+  display: grid;
+  gap: 5px;
+  flex: 1 1 105px;
+  font-size: 14px;
+  min-width: 0;
+}
+.nx .export-center select {
+  width: 100%;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--strong-line);
+  min-height: 44px;
+  padding: 8px 12px;
+  color: var(--ink);
+}
+.nx .export-center .button,
+.nx .signature-studio button,
+.nx .focus-utilities button {
+  min-height: 44px;
+  min-width: 44px;
+}
+.nx .export-center small {
+  color: var(--muted);
+}
+.nx .export-center [role="alert"] {
+  color: var(--rose);
+}
+.nx .export-dialog {
+  border-radius: 18px;
+  width: min(430px, 94vw);
+  max-height: 88dvh;
+  overflow: auto;
+  padding: 20px;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--strong-line);
+  margin: auto;
+}
+.nx .export-dialog::backdrop {
+  background: #000a;
+}
+.nx .export-dialog:not([open]) {
+  display: none;
+}
+.nx .export-dialog .visual-row {
+  justify-content: space-between;
+}
+.nx .export-dialog fieldset {
+  display: grid;
+  gap: 14px;
+  border: 0;
+  padding: 0;
+  margin: 14px 0 0;
+  min-width: 0;
+}
+.nx .export-dialog .field {
+  max-width: none;
+  margin: 0;
+  flex: none;
+}
+.nx .export-numbers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.nx .export-dialog .field :is(input, select) {
+  width: 100%;
+  min-width: 0;
+  font-size: 16px;
+}
+.nx .signature-studio {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.nx .signature-studio .mode-options {
+  gap: 4px;
+}
+.nx .signature-studio .mode-options button {
+  padding: 6px;
+  flex: 1;
+  font-size: 13px;
+}
+.nx .signature-studio .ink-pad {
+  cursor: crosshair;
+  background: white;
+  width: 100%;
+  aspect-ratio: 18/7;
+  height: auto;
+  touch-action: none;
+  user-select: none;
+  max-width: 100%;
+}
+.nx .signature-studio .ink-colors button {
+  min-width: 36px;
+}
+.nx .signature-studio .ink-colors button[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 3px white;
+}
+.nx .signature-studio [role="alert"] {
+  color: var(--rose);
+}
+.nx .signature-studio .visual-range {
+  margin: 0;
+}
+.nx .signature-studio input[type="range"] {
+  width: 100%;
+}
+.nx .pdf-editor .pdf-bar > .button {
+  min-height: 44px;
+}
+.nx .pdf-editor .pdf-bar {
+  row-gap: 8px;
+}
+.nx .focus-utilities button {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.nx .visual-studio,
+.nx .processor {
+  overflow-wrap: anywhere;
+}
+.nx
+  .visual-studio
+  :is(
+    .studio-grid,
+    .studio-stack,
+    .lab,
+    .visual-row,
+    .field,
+    fieldset,
+    .copy-line
+  ) {
+  min-width: 0;
+  max-width: 100%;
+}
+.nx .visual-studio :is(input, select, textarea, audio, video) {
+  max-width: 100%;
+}
+.nx .visual-studio :is(pre, .answer) {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.nx .visual-studio .copy-line {
+  flex-wrap: wrap;
+}
+.nx .visual-studio .copy-line code {
+  overflow-wrap: anywhere;
+}
+.nx .processor-output .result-table {
+  max-width: 100%;
+  overflow: auto;
+  max-height: 60dvh;
+}
+.nx .processor-output .result-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--panel);
+}
+.nx .visual-studio :is(.studio-stack, .visual-row) .button {
+  min-height: 42px;
+}
+.nx .visual-studio .studio-grid .canvas-well canvas {
+  max-height: 68dvh;
+  object-fit: contain;
+}
+.nx .pdf-editor .editor-tools,
+.nx .creative .editor-tools {
+  scroll-snap-type: x proximity;
+  scroll-padding: 12px;
+  scrollbar-width: thin;
+}
+.nx .editor-tools button {
+  scroll-snap-align: start;
+}
+@container (min-width:711px) and (max-width:1070px) {
+  .nx .pdf-editor .pdf-bar {
+    padding-right: 10px;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    scrollbar-width: thin;
+  }
+  .nx .pdf-editor .pdf-bar > * {
+    flex: none;
+  }
+  .nx .pdf-editor .pdf-bar > .button-primary {
+    order: -3;
+  }
+  .nx .pdf-editor .pdf-bar > select {
+    order: -2;
+  }
+  .nx .pdf-editor .pdf-mode-select {
+    order: 2;
+  }
+}
+@container (max-width:710px) {
+  .nx .pdf-editor .edit-surface:has(.signature-studio) .page-frame {
+    height: clamp(240px, 37dvh, 460px);
+  }
+  .nx .pdf-editor .edit-surface:has(.signature-studio) .lab > strong {
+    display: none;
+  }
+  .nx .pdf-editor .edit-surface .lab .signature-studio {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .nx .signature-studio > * {
+    grid-column: 1/-1;
+  }
+  .nx .signature-studio .visual-range {
+    grid-column: auto;
+  }
+  .nx .signature-studio .ink-pad {
+    width: min(100%, 450px);
+    justify-self: center;
+    min-height: 105px;
+  }
+  .nx .pdf-editor .pdf-bar > .button-primary {
+    order: -4;
+  }
+  .nx .pdf-editor .pdf-bar > select {
+    order: -3;
+  }
+  .nx .pdf-editor .pdf-bar > button:has(+ .export-dialog) {
+    order: -2;
+  }
+  .nx .pdf-editor .pdf-bar {
+    scroll-padding: 8px;
+    scrollbar-width: thin;
+  }
+}
+@media (max-width: 760px) {
+  .nx
+    .tool-heading:has(.focus-mode[aria-pressed="true"])
+    :is(.favorite-button, .category-button) {
+    display: none;
+  }
+  .nx .focus-utilities {
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+  .nx .processor .processor-actions {
+    flex-wrap: wrap;
+  }
+  .nx .visual-studio .studio-grid .canvas-well canvas {
+    max-height: 46dvh;
+  }
+  .nx .processor :is(input, textarea, select),
+  .nx .visual-studio :is(input, textarea, select) {
+    font-size: 16px;
+  }
+  .nx .visual-studio .visual-row:where(:not(.pdf-bar, .editor-footer)) {
+    flex-wrap: wrap;
+  }
+  .nx .visual-studio .visual-loader.loaded {
+    flex-wrap: wrap;
+  }
+  .nx .visual-studio .visual-loader.loaded > span {
+    overflow-wrap: anywhere;
+  }
+  .nx .visual-studio .studio-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .nx .visual-studio .studio-grid :is(.canvas-well, .page-frame) {
+    grid-row: 1;
+  }
+}
+@media print {
+  .nx:has(.tool-heading)
+    :is(
+      .topbar,
+      .bottomnav,
+      .sidebar,
+      .tez-orb,
+      footer,
+      .tool-actions,
+      .breadcrumbs,
+      .home-section,
+      .visual-loader,
+      button,
+      .export-center,
+      .editor-tools,
+      .pdf-bar,
+      .inspector,
+      .timeline,
+      .page-shelf,
+      .editor-footer,
+      .processor-actions,
+      .batch-panel,
+      .visual-studio > .visual-row
+    ) {
+    display: none !important;
+  }
+  .nx:has(.tool-heading)
+    :is(
+      .workspace,
+      main,
+      .processor,
+      .processor-output,
+      .result-table,
+      .output-body,
+      .tool-output-text,
+      .visual-studio,
+      .pdf-editor,
+      .creative,
+      .artboard,
+      .creative-layout,
+      .edit-surface,
+      .page-frame
+    ) {
+    width: 100% !important;
+    overflow: visible !important;
+    height: auto !important;
+    max-height: none !important;
+    display: block !important;
+    background: white !important;
+    color: black !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+  }
+  .nx:has(.tool-heading)
+    :is(
+      .edit-surface fieldset,
+      .processor:has(.tool-output-text, .result-table, .result-preview)
+        .processor-input
+    ) {
+    display: none !important;
+  }
+  .nx:has(.tool-heading) canvas {
+    max-width: 100% !important;
+    height: auto !important;
+  }
+  .nx:has(.tool-heading) .result-table th button {
+    display: block !important;
+    color: black !important;
+  }
 }

@@ -1,4 +1,5 @@
 "use client";
+import {ExportCenter} from "../export-center";
 import { useEffect,useRef,useState } from "react";
 import {inspectRaster} from "@/engine/raster";
 import {Range,Color,Copy,saveCanvas,errorText,type EditorProps} from "./common";
@@ -106,6 +107,7 @@ export default function Photo({id,files,editDraftId}:EditorProps){
     {names[id]?.map((name,i)=><Range name={name} key={name} {...controlLimits(id,i)} value={+values[i].toFixed(2)} onChange={x=>setValues(values.map((v,j)=>j===i?x:v))}/>)}
     {sample?<><p>Tap a pixel to sample its color.</p><div className="swatches">{colors.map(x=><button key={x} aria-label={x} onClick={()=>setTint(x)} style={{background:x}}/>)}</div><Color name="Sample" value={tint} onChange={setTint}/><Copy text={tint} label="Copy HEX"/></>:<>
       {id==="strip-metadata"&&<p>The new PNG is rendered from the visible pixels. Original metadata is excluded.</p>}
+      {img&&!issue&&<ExportCenter id={id} title={id} canvas={()=>ref.current}/>}
       <div className="visual-row"><button className="button button-primary" disabled={!img||!!issue} onClick={()=>saveCanvas(ref.current!,id+".png")}>Download PNG</button>{!!values.length&&<button className="button button-outline" onClick={()=>setValues(defaults[id])}>Reset controls</button>}</div>
     </>}
     {issue&&<p role="alert">{issue}</p>}

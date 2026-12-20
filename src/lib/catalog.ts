@@ -103,7 +103,7 @@ function relatedTools(tool:Definition){
 const customIcons:Record<string,string>={"image-crop":"crop","image-rotate":"rotate","image-resize":"resize","image-colors":"pick","image-flip":"flip","image-watermark":"stamp","photo-editor":"edit","image-border":"frame","image-blur":"blur","strip-metadata":"metadata","meme-maker":"text","screenshot-studio":"camera","pdf-annotate":"highlight","pdf-links":"link","pdf-bookmarks":"bookmark","pdf-ocr":"scan","pdf-text-editor":"write","pdf-editor":"write","pdf-sign":"signature","pdf-whiteout":"erase","pdf-shapes":"draw","pdf-logo":"image","zip-create":"archive","zip-extract":"archive","hex-color-picker":"pick","contrast-studio":"contrast"};
 // Files are passed by reference. Byte limits belong to specific parsers or
 // storage operations, not to the file picker or the preview.
-const localMedia=(tool:Definition)=>tool.input==="file"&&tool.formats?.every(type=>["VIDEO","PDF","JPEG","PNG","WebP"].includes(type))&&tool.id!=="video-extract-audio";
+const localMedia=(tool:Definition)=>tool.input==="file"&&tool.formats?.every(type=>["VIDEO","AUDIO","PDF","JPEG","PNG","WebP"].includes(type));
 export const tools: Tool[] = definitions.map(tool => ({
   ...tool, icon:customIcons[tool.id]??tool.icon, slug: tool.id, subcategory: tool.input === "file" ? "Files" : "Utilities",
   environment: "browser", maxBytes: tool.maxInputBytes ?? (localMedia(tool)?Number.MAX_SAFE_INTEGER:tool.input === "file" ? 25_000_000 : 1_000_000),

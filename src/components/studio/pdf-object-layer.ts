@@ -15,6 +15,7 @@ export async function composeAdded(snapshot:EditorSnapshot) {
 
 export function objectLabel(obj: AddedObject) {
   const {kind,value}=obj.action;
+  if(obj.action.signature)return "Signature #"+obj.id;
   return kind + (value && ["Add text","Note"].includes(kind) ? ": " + value.trim().slice(0,50) : "") + " #" + obj.id;
 }
 
@@ -45,4 +46,19 @@ export function moveObject(obj:AddedObject, dx:number, dy:number):AddedObject {
   const clamp=(d:number,low:number,high:number)=>d<0 ? Math.max(d,Math.min(0,low)) : Math.min(d,Math.max(0,high));
   const x=clamp(dx,-l,1-r), y=clamp(dy,-t,1-b);
   return {...obj, action:{...obj.action, points:obj.action.points.map(([a,b]):Point=>[a+x,b+y])}};
+}
+
+// All placement is in displayed page coordinates, including rotated pages.
+export function signatureBox(center:Point, width:number, aspect:number, page:{width:number;height:number},height=1):Point[]{
+  const ratio=page.width/page.height/aspect;
+  const w=Math.min(1,width,height/ratio),h=w*ratio;
+  const x=Math.max(0,Math.min(1-w,center[0]-w/2)),y=Math.max(0,Math.min(1-h,center[1]-h/2));
+  return [[x,y],[x+w,y+h]];
+}
+export function resizeMark(obj:AddedObject,factor:number):AddedObject{
+ const [l,t,r,b]=bounds(obj);
+ const k=Math.min(factor,1/Math.max(.00001,r-l),1/Math.max(.00001,b-t));
+ const w=(r-l)*k,h=(b-t)*k;
+ const x=Math.min(l,1-w),y=Math.min(t,1-h);
+ return {...obj,action:{...obj.action,points:obj.action.points.map(([px,py]):Point=>[x+(px-l)*k,y+(py-t)*k])}};
 }
