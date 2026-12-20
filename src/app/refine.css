@@ -541,6 +541,14 @@ body .tool-home-stage .sponsor-board .ad-tile :is(img,.ad-logo) { width:40px; he
 body .tool-home-stage .tool-home-main { display:grid; min-width:0; gap:18px; }
 body .tool-home-stage .sponsor-board { grid-row:auto; align-self:start; }
 body .tool-home-stage > .home-file-region { display:grid; min-width:0; gap:8px; }
+/* Sponsor placements belong to idle Home, not the file action picker. */
+body .tool-home-stage:has(> .home-file-region .drop-filled) {
+  grid-template-columns:minmax(0,1fr);
+  grid-template-rows:auto;
+}
+body .tool-home-stage:has(> .home-file-region .drop-filled) > .sponsor-board {
+  display:none;
+}
 .home-drop-support { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px 12px; padding:3px 2px; }
 .home-drop-support .home-drop-privacy {
   display:flex; align-items:center; gap:7px; width:100%; min-width:0; padding:5px 8px;
