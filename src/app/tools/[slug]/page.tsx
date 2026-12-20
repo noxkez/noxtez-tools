@@ -9,7 +9,6 @@ import { publicCatalog } from "@/server/settings";
 import { ToolIcon } from "@/components/icons";
 import { FavoriteButton,ToolWorkspace } from "@/components/tool-workspace";
 import { ToolCard } from "@/components/tool-card";
-import { SponsorSlot } from "@/components/sponsor";
 
 type Props = { params:Promise<{ slug:string }> };
 export async function generateMetadata({ params }:Props): Promise<Metadata> {
@@ -31,7 +30,6 @@ export default async function ToolPage({ params }:Props) {
     {tool.studio?<Studio tool={tool} key={tool.id}/>:<ToolWorkspace tool={tool} key={tool.id}/>}
     <section className="home-section panel info-panel"><div><h2>How to use {tool.title}</h2><p>{tool.guide}</p></div><dl><div><dt>Input</dt><dd>{toolInputDescription(tool)}</dd></div><div><dt>Output</dt><dd>{tool.output ?? "Text or result table"}</dd></div><div><dt>Processing</dt><dd><ShieldCheck size={15}/> On this device</dd></div></dl></section>
     {tools.some(item => tool.related.includes(item.id)) && <section className="home-section"><div className="section-head"><h2>Related tools</h2></div><div className="tool-grid">{tools.filter(item => tool.related.includes(item.id)).map(item => <ToolCard key={item.id} tool={item}/>)}</div></section>}
-    <SponsorSlot placement="tool"/>
   </>;
 }
 
