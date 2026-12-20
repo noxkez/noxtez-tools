@@ -40,9 +40,14 @@ export async function runTool(request: ToolRequest): Promise<ToolOutput> {
   if (tool.id === "qr-code") {
     if (new TextEncoder().encode(request.text).length > 1000) throw new Error("Enter at most 1,000 UTF-8 bytes.");
     const qr = await import("qrcode");
-    const matrix = qr.create(request.text,{ errorCorrectionLevel:"M" }).modules;
+    const errorCorrectionLevel=values.correction as "M"|"Q"|"H"|"L";
+    if(values.format==="SVG"){
+      const svg=await qr.toString(request.text,{type:"svg",margin:4,errorCorrectionLevel,width:Number(values.resolution)});
+      return outputFile("qr-code.svg",new Blob([svg],{type:"image/svg+xml"}));
+    }
+    const matrix = qr.create(request.text,{errorCorrectionLevel}).modules;
     const border = 4;
-    const scale = Math.max(4, Math.floor(384 / (matrix.size + border * 2)));
+    const scale = Math.max(4, Math.floor(Number(values.resolution) / (matrix.size + border * 2)));
     const size = (matrix.size + border * 2) * scale;
     const canvas = new OffscreenCanvas(size,size);
     const context = canvas.getContext("2d");

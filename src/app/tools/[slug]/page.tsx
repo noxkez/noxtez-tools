@@ -2,11 +2,12 @@ import { Studio } from "@/components/studio";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { ChevronRight, ShieldCheck } from "lucide-react";
+import { ChevronRight, ShieldCheck, LayoutGrid } from "lucide-react";
 import { getCategory,toolPath } from "@/lib/catalog";
 import { toolInputDescription } from "@/lib/file-format-spec";
 import { publicCatalog } from "@/server/settings";
-import { ToolIcon } from "@/components/icons";
+import {ActionGlyph} from "@/components/action-glyph";
+import {FocusMode} from "@/components/focus-mode";
 import { FavoriteButton,ToolWorkspace } from "@/components/tool-workspace";
 import { ToolCard } from "@/components/tool-card";
 
@@ -26,7 +27,7 @@ export default async function ToolPage({ params }:Props) {
   return <>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html:JSON.stringify(schema).replace(/</g,"\\u003c") }}/>
     <nav className="breadcrumbs" aria-label="Breadcrumb"><Link href="/tools">All tools</Link><ChevronRight size={14}/><Link href={"/categories/"+category.id}>{category.name}</Link><ChevronRight size={14}/><b>{tool.title}</b></nav>
-    <header className="page-heading tool-heading"><div><span className={"tool-icon tone-"+category.color}><ToolIcon name={tool.icon ?? category.icon} size={25}/></span><h1>{tool.title}</h1><p>{tool.description}</p></div><FavoriteButton id={tool.id}/></header>
+    <header className="page-heading tool-heading"><div><ActionGlyph tool={tool}/><h1>{tool.title}</h1><p className="editor-category">{category.name}</p></div><div className="tool-actions"><FavoriteButton id={tool.id}/><FocusMode key={tool.id}/><Link className="button button-outline category-button" title="Category" aria-label="Category" href={"/categories/"+tool.category}><LayoutGrid size={17}/>Category</Link></div></header>
     {tool.studio?<Studio tool={tool} key={tool.id}/>:<ToolWorkspace tool={tool} key={tool.id}/>}
     <section className="home-section panel info-panel"><div><h2>How to use {tool.title}</h2><p>{tool.guide}</p></div><dl><div><dt>Input</dt><dd>{toolInputDescription(tool)}</dd></div><div><dt>Output</dt><dd>{tool.output ?? "Text or result table"}</dd></div><div><dt>Processing</dt><dd><ShieldCheck size={15}/> On this device</dd></div></dl></section>
     {tools.some(item => tool.related.includes(item.id)) && <section className="home-section"><div className="section-head"><h2>Related tools</h2></div><div className="tool-grid">{tools.filter(item => tool.related.includes(item.id)).map(item => <ToolCard key={item.id} tool={item}/>)}</div></section>}

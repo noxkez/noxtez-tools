@@ -57,7 +57,7 @@ export function DocumentFilePreview({file,inspected}:{file:File;inspected:FileIn
       const unit=page.getViewport({scale:1});
       const edge=Math.max(unit.width,unit.height);
       if(!Number.isFinite(edge)||edge<=0)throw Error("Could not read the page dimensions.");
-      const viewport=page.getViewport({scale:420/edge});
+      const viewport=page.getViewport({scale:1080/edge});
       const canvas=document.createElement("canvas");
       canvas.width=Math.max(1,Math.ceil(viewport.width));
       canvas.height=Math.max(1,Math.ceil(viewport.height));
@@ -89,6 +89,6 @@ export function DocumentFilePreview({file,inspected}:{file:File;inspected:FileIn
       <pre aria-label={title} style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere",overflow:"auto",maxHeight:"15rem",margin:"8px 0"}}>{current.text}</pre>
       {current.truncated&&<p>Preview shows only the first 8 KiB. The original file is unchanged.</p>}
     </>}
-    {current&&"image" in current&&<img src={current.image} alt="First page of the selected PDF" style={{display:"block",maxWidth:"100%",maxHeight:"18rem",objectFit:"contain",marginTop:8}}/>}
+    {current&&"image" in current&&<img src={current.image} alt="First page of the selected PDF" style={{display:"block",maxWidth:"100%",maxHeight:"min(54dvh,640px)",objectFit:"contain",margin:"8px auto"}}/>}
   </section>;
 }

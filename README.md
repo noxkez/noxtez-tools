@@ -1,6 +1,6 @@
 # Noxtez
 
-A Next.js and TypeScript workspace with [1,020 registered tools](TOOL_INVENTORY.md) in 17 categories, public community rooms, sponsor placements, an owner dashboard, and Tez tool guidance.
+A Next.js and TypeScript workspace with [1,029 registered tools](TOOL_INVENTORY.md) in 17 categories, public community rooms, sponsor placements, an owner dashboard, and Tez tool guidance.
 
 ## Run locally
 
@@ -12,10 +12,22 @@ Use Node.js 22.18 or newer and pnpm 11.
 
 Public tools and Tez catalog guidance also work with the database disabled. The community uses public rooms and browser-bound guest sessions. The owner URL is **/owner** once the database and both owner credentials are configured. General AI uses a separately configured provider.
 
+## Editors
+
+- **PDF Editor** opens with an editable three-page example. Choose **Open PDF** to replace it. Select existing text to replace, recolor or scale it, or use **New text** to add an overlay. Switch to **Select** to move or delete additions. Whiteout covers content and leaves the original data in place. Signatures are images. Download a copy before leaving.
+- **Create Blank PDF** starts with an A4 sheet. The PDF editors can add and remove pages, append another document, draw and annotate, place images, manage links and bookmarks, and recognize English scans.
+- **Photo Editor** and **Video Editor** share cropping, rotation, mirroring, color adjustments, looks, captions, undo, redo and a comparison view. Photos export to PNG, JPEG or WebP. **Photo Collage Maker** arranges up to twelve photos.
+- **Video Editor** exports a selected section as WebM with optional audio, or a single frame as PNG. Keep the tab visible during encoding. Exports use supported browser codecs, up to 120 seconds and 1080p.
+- The file picker inspects local PDF, image and video sources without a general 25 MB cutoff. Browser memory, pixel counts, codec support, export sizes, recovery storage and specialized formats still have limits.
+
 ## Everyday workflows
 
 - Use the homepage to paste an image, text, JSON or a HEX value, or select multiple files. A shortcut opens the appropriate tool with the input already loaded.
-- Use the tabs under Quick actions to switch between photos, design, documents, personal utilities, work, games, life, media and code.
+- Use **Quick actions** to choose a group, reopen a recent tool or find a saved favorite. Press **Ctrl+K**, **Command+K** or **/** to search. Arrow keys and Enter open the selected result.
+- Open **Focus** on any tool to hide navigation. Press **Esc** to return. Compatible editors accept source files or pasted text. The browser checks file contents and format-specific limits before opening a file.
+- In **Batch processing**, try **Batch example** for the field names. Import CSV, TSV or a JSON array with up to 200 rows and 1 MB of UTF-8 input. Missing columns use the current form values. Press **Run batch** to get results and row errors in CSV and JSON. Generated files are bundled into a ZIP. Batches run locally with a 90-second timeout and a 20 MB output limit before packaging.
+- Filter tables, sort by column or download the current rows as JSON. **Pin for comparison** holds a short result in memory until removed or the workspace closes.
+- In the results panel, use **Use result in another tool** to continue with a compatible export. When there are multiple exports you can select a single file. **Open originals with…** passes the source files without applying unsaved edits.
 - In **/settings** choose white, jet black, or the device theme. Filenames and saved copies are independent local opt-ins. Reopening a file requires a saved copy. The top-right profile manages your separate community identity.
 - In **/owner**, open Sponsors to choose the homepage capacity, schedule campaigns or prepare a booking from an inquiry.
 

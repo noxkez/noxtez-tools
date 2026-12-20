@@ -1,7 +1,7 @@
 import type { WrappedPdfiumModule } from "@embedpdf/pdfium";
 
 export type Run = { id: number; text: string; bounds: number[] };
-export type Change = { id: number; text: string };
+export type Change = { id: number; text: string;ink?:string;scale?:number;anchor?:number[] };
 let loading: Promise<WrappedPdfiumModule> | undefined;
 async function start() {
   const [{ init }, response] = await Promise.all([import("@embedpdf/pdfium"), fetch("/engines/pdfium.wasm")]);
@@ -75,6 +75,14 @@ export function processPage(lib: WrappedPdfiumModule, bytes: Uint8Array, index: 
         ptr = alloc(n);
       try {
         mem.stringToUTF16(change.text, ptr, n);
+        if(change.ink&&/^#[a-f0-9]{6}$/i.test(change.ink)){
+          const c=[1,3,5].map(i=>parseInt(change.ink!.slice(i,i+2),16));
+          if(!lib.FPDFPageObj_SetFillColor(obj,c[0],c[1],c[2],255))throw Error("Cannot change the text color.");
+        }
+        if(change.scale&&change.scale!==1&&change.anchor&&change.scale>=.5&&change.scale<=3){
+          const s=change.scale,[x,y]=change.anchor;
+          lib.FPDFPageObj_Transform(obj,s,0,0,s,x*(1-s),y*(1-s));
+        }
         if (!lib.FPDFText_SetText(obj, ptr)) throw Error("The existing font does not support the replacement.");
       } finally {
         free(ptr);

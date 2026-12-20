@@ -26,10 +26,10 @@ test("home quick actions, themes, file privacy and clipboard detection",async({p
  await page.setViewportSize({width:1366,height:830});
  await page.goto("/");
  await expect(page.getByRole("heading",{name:"Quick actions"})).toBeVisible();
- await page.getByRole("button",{name:"Pause animation"}).click();
- await expect(page.locator(".drop-scene")).toHaveClass(/paused/);
+ await expect(page.locator(".drop-scene img")).toBeVisible();
+ await page.getByRole("button",{name:"Quick actions: Popular"}).click();
  await page.getByRole("button",{name:"Design",exact:true}).click();
- await expect(page.locator(".quick-grid a")).toHaveCount(12);
+ await expect(page.locator(".fastgrid a")).toHaveCount(12);
  await page.evaluate(()=>{const data=new DataTransfer();data.setData("text/plain","#16aaee");window.dispatchEvent(new ClipboardEvent("paste",{clipboardData:data}));});
  await expect(page).toHaveURL(/hex-color-picker$/);
  await expect(page.getByLabel("HEX",{exact:true})).toHaveValue("#16aaee");
@@ -69,7 +69,7 @@ test("all photo tools preview real pixels and export valid images",async({page})
  for(const {id} of group("photo")){
   const s=await open(page,id);
   await s.getByLabel("Open local file").setInputFiles(file);
-  await expect(s.getByText(/×.*px/)).toBeVisible();
+  await expect(s.getByText(/×.*px/).first()).toBeVisible();
   if(id==="image-colors"){
     await s.locator("canvas").click();await expect(s.locator('input[type=color]')).toHaveValue("#ff5522");
   }else{

@@ -1,20 +1,21 @@
 "use client";
-
-import { CoffeeLogo } from "./brand-art";
-import Link from "next/link";
+import {CoffeeLogo} from "./brand-art";
 import { ShieldCheck } from "lucide-react";
 import { useContext } from "react";
 import { uiMessages } from "@/lib/ui-language";
 import { SupportContext } from "./support-dialog";
 
 export function HomeSupport() {
-  const {language,openSupport}=useContext(SupportContext);
-  const t=uiMessages[language];
-  return <div className="home-drop-support" lang={language}>
-    <p className="home-drop-privacy"><span className="home-drop-privacy-icon"><ShieldCheck size={24} aria-hidden="true"/></span><strong>{t.homeTrust}</strong></p>
-    <div className="home-drop-support-actions">
-      {openSupport && <button type="button" className="button button-primary home-coffee-trigger" onClick={openSupport}><CoffeeLogo/>{t.coffee}</button>}
-      <Link href="/contact" className="button button-outline action-small">{t.connect}</Link>
+  const { language } = useContext(SupportContext);
+  const trust = uiMessages[language].homeTrust;
+  return (
+    <div className="assurance home-drop-support" lang={language} title={trust}>
+      <ShieldCheck size={16} aria-hidden="true" />
+      {language === "en" ? "Files stay on this device" : trust}
     </div>
-  </div>;
+  );
+}
+export function HomeCoffee(){
+ const {language,openSupport}=useContext(SupportContext);
+ return openSupport?<div className="coffee-strip"><button type="button" className="coffee-nav" onClick={openSupport}><CoffeeLogo/>{uiMessages[language].coffee}</button></div>:null
 }

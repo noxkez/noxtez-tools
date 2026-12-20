@@ -33,9 +33,15 @@ export default function Code({ id, files }: EditorProps) {
     [value, set] = useState(examples[lang]),
     [out, show] = useState(""),
     [error, warn] = useState(""),
+    [indent,setIndent]=useState("2"),
+    [lineWidth,setLineWidth]=useState(80),
+    [singleQuote,setSingleQuote]=useState(false),
+    [semi,setSemi]=useState(true),
     [busy, lock] = useState(false);
+  const useTabs=indent==="tabs";
+  const tabWidth=useTabs?2:Number(indent);
   useEffect(() => {
-    if (id !== "html-format" || !files[0]) return;
+    if (!files[0]) return;
     let active = true;
     lock(true);
     set("");
@@ -43,7 +49,7 @@ export default function Code({ id, files }: EditorProps) {
     warn("");
     void files[0].arrayBuffer().then((bytes) => new TextDecoder("utf-8", { fatal: true }).decode(bytes)).then(
       (source) => {if(active)set(source);},
-      () => {if(active)warn("Cannot read this file as UTF-8 HTML.");},
+      () => {if(active)warn("Cannot read this file as UTF-8 source.");},
     ).finally(() => {if(active)lock(false);});
     return () => {active = false;};
   }, [id, files]);
@@ -53,7 +59,7 @@ export default function Code({ id, files }: EditorProps) {
     show("");
     try {
       if (!value.trim()) throw Error("Enter source text first.");
-      if (lang === "sql") return show((await import("sql-formatter")).format(value, { keywordCase: "upper" }));
+      if (lang === "sql") return show((await import("sql-formatter")).format(value, { keywordCase: "upper", tabWidth, useTabs }));
       if (lang === "cron") return show((await import("cronstrue")).default.toString(value, { verbose: true }));
       const { format } = await import("prettier/standalone");
       const plugins =
@@ -75,7 +81,7 @@ export default function Code({ id, files }: EditorProps) {
       show(
         await format(lang === "json" ? "export type Root = " + infer(JSON.parse(value)) : value, {
           parser: lang === "javascript" ? "babel" : lang === "json" ? "typescript" : lang,
-          plugins,
+          plugins,tabWidth,useTabs,printWidth:lineWidth,singleQuote,semi,
         }),
       );
     } catch (e) {
@@ -101,6 +107,17 @@ export default function Code({ id, files }: EditorProps) {
           }}
         />
       </label>
+      {lang!=="cron"&&<div className="format-options">
+        <label>Indent<select disabled={busy} value={indent} onChange={e=>{setIndent(e.target.value);show("")}}>
+          <option value="2">2 spaces</option><option value="4">4 spaces</option>{lang!=="yaml"&&<option value="tabs">Tabs</option>}
+        </select></label>
+        {lang!=="sql"&&<label>Line width<select disabled={busy} value={lineWidth} onChange={e=>{setLineWidth(+e.target.value);show("")}}>
+          {[60,80,100,120].map(width=><option key={width}>{width}</option>)}</select></label>}
+        {["javascript","typescript","json"].includes(lang)&&<>
+          <label><input type="checkbox" disabled={busy} checked={singleQuote} onChange={e=>{setSingleQuote(e.target.checked);show("")}}/>Single quotes</label>
+          <label><input type="checkbox" disabled={busy} checked={semi} onChange={e=>{setSemi(e.target.checked);show("")}}/>Semicolons</label>
+        </>}
+      </div>}
       <div className="visual-row">
         <button className="button button-primary" disabled={busy} onClick={run}>
           Run tool

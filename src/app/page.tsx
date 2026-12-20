@@ -1,8 +1,8 @@
+import {HomeCoffee} from "@/components/home-support";
 import {RecentPanel} from "@/components/preferences";
 import Link from "next/link";
 import { MessagesSquare,Workflow } from "lucide-react";
 import { CategoryGrid, UniversalDrop } from "@/components/discover";
-import { HomeSupport } from "@/components/home-support";
 import { QuickTools } from "@/components/quick-tools";
 import { SponsorBoardView } from "@/components/sponsor";
 import { publicBoard } from "@/server/sponsors";
@@ -10,14 +10,14 @@ import { publicCatalog, featuredTools } from "@/server/settings";
 
 export default async function Home() {
   const [tools,featured,board] = await Promise.all([publicCatalog(),featuredTools(),publicBoard()]);
-  return <div className="home-stage tool-home-stage">
-    <div className="home-file-region"><HomeSupport/><UniversalDrop/></div>
+  return <div className="desk">
+    <div className="home-file-region entry"><HomeCoffee/><UniversalDrop/></div>
+    <QuickTools featured={featured.map(t=>t.id)}/>
     <SponsorBoardView {...board}/>
-    <div className="tool-home-main tool-home-secondary">
-      <QuickTools featured={featured.map(t=>t.id)}/>
+    <div className="extras">
       <RecentPanel/>
       <section className="home-section" aria-labelledby="categories-title">
-        <div className="section-head"><h2 id="categories-title">Browse by category</h2></div>
+        <div className="section-head"><h2 id="categories-title">Browse by category</h2><Link href="/tools" className="button button-outline action-small">Browse all tools</Link></div>
         <CategoryGrid/>
       </section>
       <section className="home-section supplemental" aria-label="Workflows and community">
@@ -25,12 +25,6 @@ export default async function Home() {
         <Link href="/community" className="info-card"><span className="tool-icon tone-blue"><MessagesSquare size={22}/></span><h2>Community rooms</h2><p>Share a workflow, ask a question or request a new tool.</p></Link>
       </section>
     </div>
-    <section className="home-mobile-categories" aria-labelledby="mobile-categories-title">
-      <div className="home-mobile-category-heading">
-        <h2 id="mobile-categories-title">Browse by category</h2>
-        <Link href="/tools" className="button button-outline">Browse all tools</Link>
-      </div>
-      <CategoryGrid/>
-    </section>
+
   </div>;
 }

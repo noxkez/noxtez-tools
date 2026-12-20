@@ -1,5 +1,16 @@
 import type {Format, Tool} from "./catalog";
 
+export const sourceFileTypes = new Map<string,string[]>([
+  ["javascript-format",["js","mjs","cjs","jsx"]],
+  ["typescript-format",["ts","mts","cts","tsx"]],
+  ["css-format",["css"]],
+  ["sql-format",["sql"]],
+  ["graphql-format",["graphql","gql"]],
+  ["markdown-format",["md","markdown"]],
+  ["yaml-format",["yaml","yml"]],
+  ["cron-explain",["cron"]],
+]);
+
 type FormatSpec = {label: string; accept: string; browserDependent?: true};
 const formatSpecs = {
   PDF: {label:"PDF", accept:".pdf"},
@@ -25,6 +36,8 @@ export const regionalCsvTools: ReadonlySet<string> = new Set(["csv-append","csv-
 const regionalCsv = {label:"CSV (comma or semicolon), TSV, PSV", accept:".csv,.tsv,.psv"};
 
 export function toolFileFormatSpec(tool:Tool): {accept?: string; label: string; browserDependent: boolean} {
+  const source = sourceFileTypes.get(tool.id);
+  if(source) return {accept:source.map(ext=>"."+ext).join(","), label:"UTF-8 source ("+source.join(", ").toUpperCase()+")", browserDependent:false};
   const formats: Format[] = tool.formats ?? (tool.id === "zip-extract" ? ["ZIP"] :
     tool.studio === "media" ? [tool.id === "video-frame" ? "VIDEO" : "AUDIO"] : []);
   const specs: FormatSpec[] = formats.map(format => format === "CSV" && regionalCsvTools.has(tool.id) ? regionalCsv : formatSpecs[format]);

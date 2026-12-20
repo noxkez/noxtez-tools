@@ -35,9 +35,7 @@ for(const [layout, viewport] of Object.entries(layouts)){
     await page.route("https://buymeacoffee.com/**",route=>{providerRequests.push(route.request().url());return route.abort();});
     await page.goto("/");
     await expect(page.locator("html")).toHaveAttribute("data-large",/^[01]$/);
-    const home=page.getByRole("main").getByRole("button",coffee);
-    const top=page.getByRole("banner").getByRole("button",coffee);
-    await expectCoffeeArtwork(top);
+    const home=page.getByRole("contentinfo").getByRole("button",coffee);
     await expectCoffeeArtwork(home);
     expect(await page.getByRole("banner").evaluate(bar=>bar.scrollWidth-bar.clientWidth)).toBeLessThanOrEqual(1);
     const popup=page.getByRole("dialog",{name:"A note from the creator"});
@@ -53,22 +51,16 @@ for(const [layout, viewport] of Object.entries(layouts)){
     const mobile=layout!=="desktop";
     const opener=page.getByRole("button",{name:"Open navigation"});
     if(mobile)await opener.click();
-    const nav=page.getByRole("navigation",{name:mobile?"Mobile navigation":"Primary navigation"});
+    const nav=mobile?page.getByRole("navigation",{name:"Mobile navigation"}):page.getByRole("complementary",{name:"Sidebar"});
     const side=nav.getByRole("button",coffee);
     await expectCoffeeArtwork(side);
-    expect(await nav.getByRole("link",{name:"Settings",exact:true}).evaluate(link=>link.nextElementSibling?.getAttribute("aria-label"))).toBe(coffee.name);
+    await expect(page.locator(".coffee-top-v3 img")).toBeVisible();
     await side.click();
     await compactPanel(popup,viewport);
     if(mobile)await expect(page.locator("dialog.mobile-drawer")).not.toHaveAttribute("open","");
     await page.keyboard.press("Escape");
     await expect(popup).not.toBeVisible();
     await expect(mobile?opener:side).toBeFocused();
-
-    await top.click();
-    await compactPanel(popup,viewport);
-    await popup.getByRole("button",{name:"Maybe later"}).click();
-    await expect(popup).not.toBeVisible();
-    await expect(top).toBeFocused();
 
     const footer=page.getByRole("contentinfo").getByRole("button",coffee);
     await expectCoffeeArtwork(footer);

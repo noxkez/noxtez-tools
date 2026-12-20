@@ -1,6 +1,10 @@
 import type {Definition} from "../catalog";
 
 export const workflowTools:Definition[]=[
+  {id:"image-collage",title:"Photo Collage Maker",category:"image",icon:"image",studio:"image-collage",input:"file",formats:["PNG","JPEG","WebP"],multiple:true,maxFiles:12,output:"PNG / JPEG / WebP",
+  description:"Arrange photos into a grid with adjustable spacing, framing and backgrounds.",keywords:"layout photo grid combine images picture collage side by side montage",guide:"Add up to twelve images. Reorder the tiles, adjust the layout and export a single picture."},
+  {id:"pdf-create",title:"Create Blank PDF",category:"pdf",icon:"pdf",studio:"advanced",output:"PDF",description:"Start a new PDF, add pages, type text, place pictures and sign.",keywords:"new empty document create blank page write letter a4",guide:"Start with a blank A4 page, add text, images or signatures, then save your new document."},
+
   { id:"resume-keyword-evidence", title:"Résumé Keyword Evidence", category:"general", icon:"file", description:"Compare specific job-description phrases against your résumé with visible line-by-line evidence.", keywords:"resume cv job description keywords skills evidence application career placement ats literal match gap", guide:"Paste your job description and résumé as text, then enter the phrases you want to check. Use a vertical bar between alternatives. Missing wording does not measure ability or predict hiring.", studio:"career", output:"Text evidence" },
   { id:"interview-practice", title:"Interview Practice", category:"general", icon:"text", description:"Rehearse behavioral, early-career, and analytics interviews with prompts, a timer, and STAR notes.", keywords:"mock interview practice placement behavioral early career data analyst star preparation questions rehearse", guide:"Choose a track and prompt. Time a spoken rehearsal, then write Situation, Task, Action and Result notes on this device. There is no automatic grading or recording.", studio:"career", output:"Practice notes" },
   {id:"invoice-batch-review",title:"Invoice Batch Review",category:"business",description:"Extract draft invoice fields from PDFs or photos and check the reviewed rows for errors and duplicates.",keywords:"invoice review batch validation dedup spreadsheet invoice register check payable exceptions PDF JPG PNG OCR extract scan",guide:"Read up to three English invoice PDFs or photos on this device and check the suggested fields before adding them to the batch. Or open a UTF-8 CSV up to 1 MB or paste data. Correct the exception queue and export verified rows. No files leave this browser.",input:"file",studio:"invoice-review",formats:["CSV"],output:"Ready invoices and exceptions (CSV)",maxInputBytes:1_000_000},
@@ -33,6 +37,6 @@ export const workflowTools:Definition[]=[
   {id:"video-clip",title:"Video Clipper",category:"media",icon:"media",studio:"video-clip",input:"file",formats:["VIDEO"],
    description:"Trim a short interval from a video and re-encode it as WebM in a compatible browser.",
    keywords:"creator cut trim clip extract video segment WEBM MP4 local browser",
-   guide:"Choose a supported video up to 25 MB. Set a range from 0.5 to 30 seconds and keep the tab visible. Exports are WebM and cut points are approximate. No upload or external API.",
+   guide:"Choose a supported video. Set a range from 0.5 to 30 seconds and keep the tab visible. Exports are WebM and cut points are approximate. No upload or external API.",
    output:"WebM clip"},
 ];

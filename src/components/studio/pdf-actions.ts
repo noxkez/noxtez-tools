@@ -1,5 +1,5 @@
 import {
-  PDFDocument,
+  PDFDocument, StandardFonts,
   PDFDict,
   PDFArray,
   PDFName,
@@ -64,6 +64,7 @@ export type Action = {
   command: "add" | "edit" | "remove";
   size: number;
   picture?: string;
+  font?:string;
 };
 function bookmarks(doc: PDFDocument, page: number, a: Action) {
   const ctx = doc.context;
@@ -198,7 +199,8 @@ export async function apply(doc: PDFDocument, page: number, view: Pick<PageViewp
       sheet.drawLine({ start: mid, end: toPdf([u + 0.04, v - 0.015]), color, thickness: 2 });
       return;
     }
-    sheet.drawText(a.value, { ...origin, color, size: a.size, rotate });
+    const face=a.font==="Serif"?StandardFonts.TimesRoman:a.font==="Mono"?StandardFonts.Courier:a.font==="Bold"?StandardFonts.HelveticaBold:StandardFonts.Helvetica;
+    sheet.drawText(a.value, { ...origin, color, size: a.size, rotate,font:await doc.embedFont(face),lineHeight:a.size*1.24 });
     return;
   }
   if (["Freehand", "Arrow", "Line"].includes(a.kind)) {

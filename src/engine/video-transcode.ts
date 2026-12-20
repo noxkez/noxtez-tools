@@ -52,19 +52,19 @@ export function canEncodeVideo(audio:boolean){
 }
 
 function aborted(){return new DOMException("Encoding cancelled.","AbortError");}
-function waitForStart(video:HTMLVideoElement,signal:AbortSignal){
+function waitForStart(video:HTMLVideoElement,signal:AbortSignal,start=0){
   signal.throwIfAborted();
-  if(video.currentTime===0&&video.readyState>=2&&!video.seeking)return Promise.resolve();
+  if(video.currentTime===start&&video.readyState>=2&&!video.seeking)return Promise.resolve();
   return new Promise<void>((resolve,reject)=>{
     const timer=setTimeout(()=>finish(new Error("This browser could not decode the start of the video.")),7000);
     const events=["loadeddata","seeked","canplay"];
-    function ready(){if(video.readyState>=2&&!video.seeking&&video.currentTime<.05)finish();}
+    function ready(){if(video.readyState>=2&&!video.seeking&&Math.abs(video.currentTime-start)<.05)finish();}
     function finish(error?:Error){clearTimeout(timer);events.forEach(event=>video.removeEventListener(event,ready));video.removeEventListener("error",fail);signal.removeEventListener("abort",abort);
       if(error)reject(error);else resolve();}
     function fail(){finish(new Error("This browser could not decode this video."));}
     function abort(){finish(aborted());}
     events.forEach(event=>video.addEventListener(event,ready));video.addEventListener("error",fail);signal.addEventListener("abort",abort,{once:true});
-    try{video.currentTime=0;ready();}catch{fail();}
+    try{video.currentTime=start;ready();}catch{fail();}
   });
 }
 function vint(bytes:Uint8Array,from:number){
@@ -121,7 +121,9 @@ export async function readVideoWebmTracks(blob:Blob){
   throw new Error("The browser’s WebM tracks could not be verified.");
 }
 
-export async function encodeLocalVideo(video:HTMLVideoElement,plan:VideoPlan,signal:AbortSignal,onProgress:(n:number)=>void){
+export async function encodeLocalVideo(video:HTMLVideoElement,plan:VideoPlan,signal:AbortSignal,onProgress:(n:number)=>void,edit?:{start:number;end:number;rate:number;paint:(ctx:CanvasRenderingContext2D)=>void}){
+  const from=edit?.start??0, to=edit?.end??plan.seconds, rate=edit?.rate??1;
+  if(![from,to,rate].every(Number.isFinite)||from<0||rate<.5||rate>2||to>video.duration+.02||to<=from||Math.abs((to-from)/rate-plan.seconds)>.02)throw Error("Check the clip range and speed.");
   const mimeType=getRecordingType(plan.keepAudio);
   if(!mimeType||!canEncodeVideo(plan.keepAudio))throw new Error(plan.keepAudio?"This browser cannot reliably keep audio in WebM. Use a supported browser, or explicitly choose No audio.":"This browser cannot record WebM. Try a recent desktop Chrome or Edge.");
   if(document.hidden)throw new Error("Keep this tab visible during encoding.");
@@ -132,10 +134,11 @@ export async function encodeLocalVideo(video:HTMLVideoElement,plan:VideoPlan,sig
   const context=canvas.getContext("2d",{alpha:false});
   if(!context)throw new Error("The browser could not allocate the video canvas.");
   let drawn:MediaStream|undefined,captured:MediaStream|undefined;
-  video.pause();video.muted=true;video.playbackRate=1;video.controls=false;
+  video.pause();video.muted=true;video.playbackRate=rate;video.controls=false;
   try{
-    await waitForStart(video,signal);
-    context.drawImage(video,0,0,plan.width,plan.height);
+    await waitForStart(video,signal,from);
+    const paint=()=>edit?edit.paint(context):context.drawImage(video,0,0,plan.width,plan.height);
+    paint();
     drawn=canvas.captureStream(videoOutputFps);
     if(plan.keepAudio){
       const source=video as CaptureVideo;
@@ -168,8 +171,9 @@ export async function encodeLocalVideo(video:HTMLVideoElement,plan:VideoPlan,sig
       function decodeFailed(){fail(new Error("The source stopped decoding before it finished."));}
       function draw(){
         if(finished||ended)return;
+        if(edit&&video.currentTime>=to){done();return;}
         if(video.readyState>=2&&video.currentTime!==painted){
-          try{context!.drawImage(video,0,0,plan.width,plan.height);painted=video.currentTime;}catch{decodeFailed();return;}
+          try{paint();painted=video.currentTime;}catch{decodeFailed();return;}
         }
         frame=requestAnimationFrame(draw);
       }
@@ -180,11 +184,12 @@ export async function encodeLocalVideo(video:HTMLVideoElement,plan:VideoPlan,sig
         if(now-started>(plan.seconds+18)*1000||(!ended&&now-lastProgress>10_000)){
           fail(new Error("Encoding stalled. Try a shorter video or lower resolution."));return;
         }
-        if(!ended)onProgress(Math.max(0,Math.min(.98,time/plan.seconds)));
+        if(!ended)onProgress(Math.max(0,Math.min(.98,(time-from)/(to-from))));
       }
       function done(){
-        if(video.currentTime+.12<plan.seconds){decodeFailed();return;}
-        ended=true;
+        if(ended||finished)return;
+        if(video.currentTime+.12<to){decodeFailed();return;}
+        ended=true;video.pause();
         if(recorder.state!=="inactive")recorder.stop();
       }
       recorder.ondataavailable=event=>{

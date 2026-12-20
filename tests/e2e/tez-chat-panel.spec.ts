@@ -7,20 +7,18 @@ test("compact Tez opens in place from every trigger and tool answers stay in the
     return route.abort();
   });
   const chat=page.getByRole("dialog",{name:"Tez assistant",exact:true});
-  const launcher=page.getByRole("button",{name:"Open Tez chat",exact:true});
   const top=page.getByRole("button",{name:"Ask Tez",exact:true});
   const close=chat.getByRole("button",{name:"Close Tez",exact:true});
   await page.setViewportSize({width:1440,height:900});
   await page.goto("/tools");
-  const sidebar=page.getByRole("button",{name:"Meet Tez",exact:true});
-  await sidebar.click();
+  await top.click();
   await expect(chat).toBeVisible();
   await expect(close).toBeFocused();
   await expect(page).toHaveURL(/\/tools$/);
   await expect(chat.getByRole("textbox",{name:"Message Tez",exact:true})).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(chat).toBeHidden();
-  await expect(sidebar).toBeFocused();
+  await expect(top).toBeFocused();
   await top.click();
   await expect(chat).toBeVisible();
   await chat.getByRole("textbox",{name:"Message Tez",exact:true}).fill("Merge several PDFs");
@@ -30,13 +28,13 @@ test("compact Tez opens in place from every trigger and tool answers stay in the
   expect(queries).toEqual([]);
   await close.click();
   await expect(top).toBeFocused();
-  await launcher.click();
+  await top.click();
   await expect(chat.getByText("Verified tool catalog",{exact:true})).toBeVisible();
   await close.click();
 
   for(const width of [320,390]){
     await page.setViewportSize({width,height:720});
-    await expect(launcher).toHaveCount(1);
+    await expect(top).toHaveCount(1);
     await top.click();
     await expect(chat).toBeVisible();
     await expect(page).toHaveURL(/\/tools$/);
@@ -54,7 +52,7 @@ test("compact Tez opens in place from every trigger and tool answers stay in the
   await expect(chat).toBeVisible();
   await close.click();
   await expect(menu).toBeFocused();
-  await launcher.click();
+  await top.click();
   await chat.getByRole("link",{name:"Open full page",exact:true}).click();
   await expect(page).toHaveURL(/\/tez$/);
   await expect(page.locator("main").getByRole("heading",{name:"Tez",exact:true})).toBeVisible();

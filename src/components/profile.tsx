@@ -105,7 +105,7 @@ export function ProfileSettings() {
     await loadOverview().catch(error => setError(error.message));
   }
 
-  return <><button className="profile-trigger" aria-label="Profile and settings" title="Profile and settings" onClick={openProfile}>{me ? <Avatar id={me.id} name={me.display_name} theme={me.avatar}/> : <UserRound size={21}/>}</button>
+  return <><button className="profile-trigger" aria-label="Profile and settings" title="Profile and settings" onClick={openProfile}>{me ? <Avatar id={me.id} name={me.display_name} theme={me.avatar}/> : <img src="/avatar-guest.svg" width="36" height="36" alt=""/>}</button>
     <dialog className="action-dialog profile-dialog" ref={identity} onClose={() => { photoRequest.current++;usernameVersion.current++;setUsernameError("");setDraftPhoto(undefined);setError(""); setDraft({ username:"",display_name:"",bio:"",avatar:"violet" }); }} aria-labelledby="identity-title"><div className="panel-header"><h2 id="identity-title">{deleteOpen ? "Delete your identity" : settings ? "Data settings" : "Profile"}</h2><button className="icon-button" aria-label="Close profile" onClick={() => { identity.current?.close(); setError(""); }}><X size={18}/></button></div>
       {!deleteOpen && <div className="profile-tabs"><button aria-pressed={!settings} onClick={() => setSettings(false)}><UserRound size={16}/> Profile</button><button aria-pressed={settings} onClick={() => setSettings(true)}><Settings2 size={16}/> Data settings</button></div>}
 {settings ? <section className="stack-form"><h3>On this browser</h3><p className="muted">Clear saved tools, recent activity, preferences, your local profile picture and your active workspace. Your public community profile is managed separately.</p>

@@ -1,0 +1,1017 @@
+/* Shared navigation and editor controls */
+.nx .workspace:has(.tool-heading) {
+  max-width: none;
+  width: 100%;
+  padding-top: clamp(14px, 2.4vh, 28px);
+}
+.nx main:has(.tool-heading) {
+  padding-top: 0;
+}
+.nx .tool-heading .editor-category {
+  display: block;
+}
+.nx .tool-heading .actionglyph {
+  width: 52px;
+  height: 52px;
+  border-radius: 15px;
+}
+.nx .tool-heading .actionglyph svg {
+  width: 28px;
+  height: 28px;
+}
+.nx .tool-card .actionglyph {
+  margin-bottom: 12px;
+  color: #fff;
+}
+.nx .tool-card a {
+  min-width: 0;
+}
+.nx .nav-categories .nav-link[class*="nav-"] svg {
+  color: var(--cat, var(--accent));
+}
+.nx .nav-categories .nav-rose {
+  --cat: var(--rose);
+}
+.nx .nav-categories .nav-violet {
+  --cat: var(--violet);
+}
+.nx .nav-categories .nav-green {
+  --cat: var(--green);
+}
+.nx .nav-categories .nav-amber {
+  --cat: var(--amber);
+}
+.nx .nav-categories [href$="/design"] {
+  --cat: #db6cbe;
+}
+.nx .nav-categories [href$="/media"] {
+  --cat: #19bc92;
+}
+.nx .nav-categories [href$="/security"] {
+  --cat: #16abc9;
+}
+.nx .nav-categories [href$="/pdf"] {
+  --cat: #f66475;
+}
+.nx .nav-categories [href$="/business"] {
+  --cat: #e6a43f;
+}
+.nx .railbottom {
+  justify-content: flex-start;
+}
+.nx .railbottom a {
+  width: 100%;
+  gap: 10px;
+}
+.nx .railbottom a::after {
+  content: attr(aria-label);
+  font-size: 14px;
+}
+.nx.is-collapsed .railbottom a::after {
+  display: none;
+}
+.nx :is(.sidebar, .mobile-drawer, .topbar, .coffee-strip) button.coffee-nav {
+  background: linear-gradient(115deg, #ffde68, #ffbf35);
+  border: 1px solid #ffcb47;
+  box-shadow: 0 3px 9px #bb80131c;
+  color: #251a05;
+  display: inline-flex;
+  gap: 9px;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-height: 42px;
+  border-radius: 11px;
+  font-weight: 750;
+  line-height: 1.2;
+  font-size: 13px;
+  padding: 8px 14px;
+  white-space: nowrap;
+  transition:
+    filter 0.18s,
+    transform 0.18s;
+}
+.nx .sidebar .nav-group button.coffee-nav {
+  width: 100%;
+  margin-top: 4px;
+}
+.nx button.coffee-nav:hover {
+  filter: brightness(1.08);
+}
+.nx button.coffee-nav img {
+  width: 19px;
+  height: 24px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+.nx .coffee-strip {
+  margin-bottom: 12px;
+  display: flex;
+  justify-content: start;
+}
+.nx .global-search-wrap {
+  min-width: 0;
+}
+.nx .nav-group button.coffee-nav span {
+  color: inherit;
+}
+.nx .tez-orb {
+  position: fixed;
+  bottom: calc(19px + env(safe-area-inset-bottom));
+  right: 19px;
+  z-index: 35;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid #9d92ff;
+  box-shadow:
+    0 6px 20px #29178345,
+    inset 0 2px 5px #fff4;
+  color: #fff;
+  width: 50px;
+  height: 50px;
+  background: linear-gradient(145deg, #8874ff, #5131cb);
+  transition: transform 0.2s;
+}
+.nx .tez-orb:hover {
+  transform: translateY(-3px);
+}
+.nx .tez-orb:after {
+  content: "";
+  position: absolute;
+  top: 1px;
+  right: 2px;
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  background: #51e7ae;
+}
+.nx:has(.focus-mode[aria-pressed="true"]) .tez-orb {
+  display: none;
+}
+.nx .visual-studio .button,
+.nx .processor .button,
+.nx .tool-actions .button,
+.nx .pdf-bar .icon-button {
+  min-height: 43px;
+  font-size: 14px;
+  white-space: normal;
+}
+.nx .file-actions .icon-button,
+.nx .pdf-bar .icon-button {
+  min-width: 42px;
+  height: 42px;
+}
+.nx
+  :is(.visual-studio, .processor, .desk)
+  :is(.delete-file, button.destructive, button[aria-label^="Remove "]) {
+  background: var(--rose-bg);
+  border: 1px solid color-mix(in srgb, var(--rose) 42%, transparent);
+  color: var(--rose);
+  min-width: 44px;
+  width: auto;
+  min-height: 44px;
+  padding: 10px;
+  gap: 5px;
+  font-size: 14px;
+  font-weight: 650;
+}
+.nx .processor-files li {
+  flex-wrap: wrap;
+}
+.nx .file-actions {
+  flex-wrap: wrap;
+}
+.nx .processor-output {
+  min-width: 0;
+}
+.nx .visual-studio .result-preview,
+.nx .processor-output .result-preview {
+  width: 100%;
+  max-height: 62dvh;
+  object-fit: contain;
+}
+.nx .processor-output .tool-output-text {
+  max-height: 66dvh;
+  overflow: auto;
+}
+.nx .visual-studio.immersive.has-editor {
+  background: none;
+  box-shadow: none;
+  border: 0;
+  padding: 0;
+}
+.nx .immersive.has-editor .visual-loader {
+  margin: 16px 0 8px;
+  background: var(--panel);
+  padding: 12px;
+}
+.nx .immersive.has-editor .visual-loader > span {
+  flex: 1;
+  min-width: 120px;
+}
+.nx .visual-studio:not(.has-editor) .visual-loader:not(.loaded) {
+  min-height: clamp(145px, 25vh, 330px);
+  background:
+    radial-gradient(ellipse at top, var(--accent-soft), transparent),
+    var(--surface);
+}
+.nx .visual-studio:not(.has-editor) .visual-loader:not(.loaded) .button {
+  min-height: 50px;
+  padding: 12px 22px;
+  font-size: 16px;
+}
+.nx .visual-studio.immersive {
+  container-type: inline-size;
+  --stage: clamp(390px, calc(100dvh - var(--bar) - 268px), 1150px);
+  --side: clamp(254px, 21cqw, 340px);
+}
+.nx .pdf-editor.lab,
+.nx .creative {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  position: relative;
+  gap: 0;
+  border-radius: 19px;
+  background: var(--panel);
+  border: 1px solid var(--strong-line);
+  overflow: hidden;
+  box-shadow: 0 2px 4px #00000006;
+}
+.nx .editor-tools,
+.nx .mode-options,
+.nx .editor-footer,
+.nx .pdf-editor .pdf-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.nx .editor-tools {
+  padding: 12px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  border-bottom: 1px solid var(--line);
+}
+.nx .editor-tools button,
+.nx .mode-options button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--strong-line);
+  font-size: 13px;
+  font-weight: 620;
+  padding: 9px 13px;
+  border-radius: 10px;
+  min-height: 42px;
+  white-space: nowrap;
+  flex: none;
+}
+.nx .editor-tools button:hover,
+.nx .mode-options button:hover {
+  background: var(--hover);
+}
+.nx :is(.editor-tools, .mode-options) button[aria-pressed="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.nx .mode-options {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.nx .mode-options button {
+  flex: auto;
+  padding: 9px;
+}
+.nx .pdf-editor .edit-surface,
+.nx .creative-layout {
+  display: grid;
+  grid-template-columns: clamp(107px, 11.5cqw, 176px) minmax(0, 1fr) var(--side);
+  height: var(--stage);
+  overflow: hidden;
+  align-items: stretch;
+  min-height: 0;
+  gap: 0;
+}
+.nx .creative-layout {
+  grid-template-columns: minmax(0, 1fr) var(--side);
+}
+.nx .page-shelf {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 14px;
+  border-right: 1px solid var(--line);
+  padding: 16px 12px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.nx .page-shelf strong {
+  text-transform: uppercase;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+}
+.nx .page-shelf button {
+  display: grid;
+  flex: none;
+  color: var(--muted);
+  font-size: 13px;
+  gap: 4px;
+  background: none;
+  border: none;
+  padding: 0;
+  justify-items: center;
+}
+.nx .page-shelf button span {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 0.76;
+  width: 100%;
+  padding: 3px;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--soft);
+}
+.nx .page-shelf button img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  min-height: 0;
+}
+.nx .page-shelf button[aria-current="page"] span {
+  border-color: #4884ff;
+  background: #538fff24;
+}
+.nx .pdf-editor .edit-surface .page-frame,
+.nx .creative .artboard {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  align-items: safe center;
+  justify-content: safe center;
+  overflow: auto;
+  max-height: none;
+  height: 100%;
+  margin: 0;
+  padding: clamp(10px, 1.5vw, 24px);
+  border: none;
+  border-radius: 0;
+  background-color: var(--canvas);
+  background-image: radial-gradient(
+    circle,
+    var(--strong-line) 1px,
+    transparent 1.1px
+  );
+  background-size: 13px 13px;
+}
+.nx .pdf-editor .page-frame canvas {
+  flex: none;
+  display: block;
+  margin: auto;
+  height: auto;
+  box-shadow: 0 5px 22px #0002;
+}
+.nx .pdf-editor .page-frame canvas[style*="max-width: 100%"] {
+  width: auto !important;
+  height: auto !important;
+  max-height: 100% !important;
+  max-width: 100% !important;
+  object-fit: contain;
+}
+.nx .pdf-editor .edit-surface .lab,
+.nx .inspector {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  align-items: stretch;
+  border: 0;
+  border-left: 1px solid var(--line);
+  padding: 16px;
+  margin: 0;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.nx .pdf-editor .edit-surface .lab > *,
+.nx .inspector > * {
+  min-width: 0;
+  max-width: 100%;
+  flex: none;
+}
+.nx .inspector h2 {
+  font-size: 18px;
+  margin: 0;
+}
+.nx .pdf-editor .edit-surface .lab small,
+.nx .inspector small,
+.nx .pdf-editor .field {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.nx
+  .pdf-editor
+  .edit-surface
+  .lab
+  :is(select, textarea, input:not([type="color"])) {
+  max-width: 100%;
+  width: 100%;
+  min-width: 0;
+}
+.nx .ink-pad {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: white;
+  touch-action: none;
+}
+.nx .ink-colors {
+  display: flex;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+}
+.nx .ink-colors button {
+  height: 40px;
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  border-radius: 0;
+}
+.nx .ink-colors button[aria-pressed="true"] {
+  box-shadow:
+    inset 0 0 0 3px var(--ink),
+    inset 0 0 0 5px #fff;
+}
+.nx .document-actions {
+  padding-top: 14px;
+  display: grid;
+  gap: 8px;
+  border-top: 1px solid var(--line);
+}
+.nx .editor-footer,
+.nx .pdf-editor .pdf-bar {
+  order: 5;
+  padding: 12px 16px;
+  gap: 8px;
+  flex-wrap: wrap;
+  position: static;
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+  margin: 0;
+}
+.nx .pdf-editor .pdf-mode-select {
+  max-width: 190px;
+  flex: 1;
+}
+.nx .pdf-bar .append-pdf,
+.nx .editor-footer .button:last-child {
+  margin-left: auto;
+}
+.nx .pdf-bar .button svg {
+  display: block;
+}
+.nx .pdf-editor > :is([role="status"], [role="alert"]) {
+  margin: 0;
+  padding: 8px 14px;
+  background: var(--accent-soft);
+  color: var(--ink);
+  font-size: 13px;
+}
+.nx .pdf-editor > [role="alert"] {
+  background: var(--rose-bg);
+  color: var(--rose);
+}
+.nx .creative-stage {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-height: 0;
+  min-width: 0;
+}
+.nx .artboard canvas {
+  display: block;
+  object-fit: contain;
+  max-height: 100%;
+  max-width: 100%;
+  width: auto;
+  height: auto;
+}
+.nx .frame-source {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.nx .timeline {
+  min-width: 0;
+  border: none;
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 12px;
+  padding: 13px;
+  margin: 0;
+}
+.nx .timeline > input {
+  width: 100%;
+  cursor: pointer;
+  accent-color: var(--accent);
+}
+.nx .trim-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+}
+.nx .trim-grid label {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+.nx .trim-grid :is(input, select) {
+  max-width: 100%;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid var(--strong-line);
+  color: var(--ink);
+  background: var(--surface);
+  border-radius: 9px;
+}
+.nx .inspector video {
+  width: 100%;
+  max-height: 30dvh;
+}
+.nx .preset-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.nx .creative:has(.timeline) .creative-layout {
+  height: max(565px, var(--stage));
+}
+.nx .visual-studio .visual-range input {
+  min-height: 28px;
+  accent-color: var(--accent);
+}
+.nx .tool-heading .tool-actions {
+  display: flex;
+  gap: 8px;
+}
+@container (max-width:1020px) {
+  .nx .pdf-editor .edit-surface {
+    grid-template-columns: 86px minmax(0, 1fr) 233px;
+  }
+  .nx .pdf-editor .pdf-bar {
+    padding: 10px;
+  }
+  .nx .pdf-editor .pdf-mode-select {
+    max-width: 140px;
+  }
+  .nx .pdf-editor .edit-surface .lab,
+  .nx .inspector {
+    padding: 12px;
+    gap: 10px;
+  }
+  .nx .page-shelf {
+    padding: 12px 8px;
+  }
+}
+@container (max-width:710px) {
+  .nx .pdf-editor .edit-surface,
+  .nx .creative .creative-layout,
+  .nx .creative:has(.timeline) .creative-layout {
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+    overflow: visible;
+  }
+  .nx .page-shelf {
+    display: none;
+  }
+  .nx .pdf-editor .edit-surface .page-frame,
+  .nx .creative .artboard {
+    height: clamp(265px, 46dvh, 560px);
+    padding: 10px;
+  }
+  .nx .pdf-editor .edit-surface .lab,
+  .nx .inspector {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+    overflow: visible;
+  }
+  .nx .pdf-editor .pdf-bar,
+  .nx .editor-footer {
+    padding: 9px;
+    gap: 6px;
+  }
+  .nx .pdf-editor .pdf-bar .field {
+    max-width: 100%;
+    flex: auto;
+  }
+  .nx .editor-tools {
+    padding: 9px;
+  }
+  .nx .editor-tools button {
+    min-height: 44px;
+  }
+  .nx .pdf-editor .pdf-bar .button,
+  .nx .editor-footer .button {
+    padding: 9px 11px;
+  }
+  .nx .timeline {
+    padding: 10px;
+  }
+  .nx .creative .creative-stage {
+    grid-template-rows: auto auto;
+  }
+  .nx .creative .editor-footer {
+    order: 0;
+    border-top: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .nx .creative .creative-layout {
+    order: 1;
+  }
+  .nx .editor-footer span {
+    display: none;
+  }
+  .nx .creative .editor-footer .button {
+    min-height: 44px;
+    flex: 1;
+    font-size: 13px;
+    padding-inline: 6px;
+  }
+  .nx .creative .editor-footer .button-primary {
+    flex: 2;
+  }
+  .nx .creative .timeline .visual-row {
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .nx .timeline .visual-row button {
+    flex: auto;
+    font-size: 13px;
+    padding-inline: 7px;
+  }
+  .nx .pdf-editor .pdf-bar .append-pdf {
+    margin-left: 0;
+  }
+  .nx .pdf-editor .pdf-bar .button-primary,
+  .nx .editor-footer .button-primary {
+    flex: auto;
+  }
+}
+@media (max-width: 1180px) {
+  .nx .topbar .coffee-top-v3 span {
+    display: none;
+  }
+  .nx .topbar button.coffee-top-v3 {
+    width: 42px;
+    padding: 0;
+  }
+}
+@media (max-width: 880px) {
+  .nx .desk {
+    grid-template-rows: auto;
+  }
+  .nx .desk > .entry {
+    grid-row: 1;
+  }
+  .nx .desk > .partners {
+    grid-row: 2;
+  }
+  .nx .desk > .quick-tools {
+    grid-row: 3;
+  }
+  .nx .desk > .extras {
+    grid-row: 4;
+  }
+}
+@media (max-width: 760px) {
+  .nx .tez-orb {
+    bottom: calc(11px + env(safe-area-inset-bottom));
+    width: 46px;
+    height: 46px;
+    right: 8px;
+  }
+  .nx:has(.tez-orb) .bottomnav {
+    padding-right: 60px;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .nx:has(.tez-orb) .bottomnav > * {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .nx .topbar .ask-tez span {
+    display: none;
+  }
+  .nx .topbar .ask-tez,
+  .nx .topbar button.coffee-top-v3 {
+    min-width: 34px;
+    width: 34px;
+    min-height: 36px;
+    padding: 0;
+    justify-content: center;
+  }
+  .nx .topbar .top-actions {
+    gap: 7px;
+  }
+  .nx .tool-heading .actionglyph {
+    width: 38px;
+    height: 38px;
+  }
+  .nx .tool-heading .editor-category {
+    display: none;
+  }
+  .nx .tool-actions .button {
+    font-size: 13px;
+    min-height: 41px;
+    padding: 7px 10px;
+  }
+  .nx .coffee-strip {
+    margin-bottom: 9px;
+  }
+  .nx .file-actions {
+    width: 100%;
+    justify-content: end;
+  }
+}
+@media (max-width: 375px) {
+  .nx .topbar .ask-tez {
+    display: none;
+  }
+  .nx .topbar .top-actions {
+    gap: 5px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  html:not([data-motion="1"]) .nx .artbutton:hover img {
+    transform: perspective(700px) rotateY(-12deg) rotateX(6deg) translateY(-5px);
+  }
+  html:not([data-motion="1"]) .nx .tool-card:hover .actionglyph {
+    transform: perspective(210px) rotateY(-15deg) rotateX(8deg);
+    transition: transform 0.2s;
+  }
+}
+.nx .railbottom a.icon-button {
+  width: 100%;
+  max-width: none;
+  justify-content: center;
+  min-width: 0;
+}
+.nx .pdf-editor .edit-surface fieldset.lab {
+  grid-row: auto;
+  align-items: stretch;
+}
+.nx .artboard canvas {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.nx .pdf-editor .editor-tools .open-doc {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--strong-line);
+}
+.nx .pdf-editor .editor-tools {
+  gap: 6px;
+}
+.nx .pdf-editor .editor-tools button {
+  padding-inline: 10px;
+  font-size: 13px;
+  gap: 6px;
+}
+.nx .pdf-editor .edit-surface .lab textarea {
+  font: inherit;
+  font-size: 14px;
+}
+.nx .pdf-editor .edit-surface .lab label {
+  color: var(--ink);
+}
+.nx .processor-output:has([data-testid="source-file-previews"]) .output-body {
+  display: block;
+}
+.nx .processor-output [data-testid="source-file-previews"] {
+  border: 0;
+  padding: 0;
+}
+.nx .processor-output [data-testid="source-file-previews"] h3 {
+  font-size: 16px;
+}
+.nx .processor-output [data-testid="source-file-previews"] :is(video, img) {
+  object-fit: contain;
+  max-width: 100%;
+  max-height: min(60vh, 720px);
+}
+.nx .immersive .visual-loader.loaded {
+  padding: 10px;
+}
+@media (min-width: 761px) {
+  .nx .editor-footer,
+  .nx .pdf-editor .pdf-bar {
+    padding-right: 62px;
+  }
+  .nx .tez-orb {
+    width: 46px;
+    height: 46px;
+    right: 10px;
+    bottom: 12px;
+  }
+}
+@container (max-width:710px) {
+  .nx .pdf-editor .edit-surface .page-frame {
+    grid-row: 1;
+    grid-column: 1;
+  }
+  .nx .pdf-editor .edit-surface fieldset.lab {
+    grid-row: 2;
+    grid-column: 1;
+  }
+  .nx .pdf-editor .pdf-bar {
+    order: 0;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    border-bottom: 1px solid var(--line);
+    border-top: 0;
+  }
+  .nx .pdf-editor .pdf-bar > * {
+    flex: none;
+  }
+  .nx .pdf-editor .pdf-bar > .button-primary {
+    order: -2;
+    flex: none;
+  }
+  .nx .pdf-editor .pdf-bar > select {
+    order: -1;
+  }
+  .nx .pdf-editor .pdf-bar > .pdf-mode-select {
+    order: 2;
+  }
+  .nx .editor-tools .open-doc {
+    order: -2;
+  }
+  .nx .pdf-editor .edit-surface .lab .visual-row {
+    padding-right: 30px;
+  }
+}
+@media (max-width: 420px) {
+  .nx .topbar .top-actions {
+    gap: 5px;
+  }
+  .nx .topbar .wordmark {
+    font-size: 18px;
+  }
+}
+@media (max-width: 375px) {
+  .nx .topbar .ask-tez {
+    display: inline-flex;
+    min-width: 30px;
+    width: 30px;
+  }
+  .nx .topbar .wordmark {
+    font-size: 16px;
+    gap: 3px;
+  }
+  .nx .topbar .noxtez-logo {
+    width: 21px;
+  }
+  .nx .topbar {
+    gap: 4px;
+    padding-inline: 8px;
+  }
+}
+.nx .result-utilities {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+}
+.nx .result-utilities input {
+  flex: 1 1 120px;
+  min-width: 0;
+  min-height: 44px;
+  background: var(--soft);
+  color: inherit;
+  border: 1px solid var(--line);
+  padding: 10px;
+  border-radius: 10px;
+}
+.nx .result-table th button {
+  font: inherit;
+  color: inherit;
+  border: 1px solid var(--line);
+  background: var(--soft);
+  padding: 8px 12px;
+  min-height: 40px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.nx .result-table th:not([aria-sort="none"]) button {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.nx .comparison {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+  min-width: 0;
+}
+.nx .comparison pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 240px;
+  overflow: auto;
+}
+.nx .processor .result-preview {
+  width: 100%;
+  max-height: 65vh;
+  object-fit: contain;
+}
+.nx .pdf-editor .page-frame[aria-busy="true"] canvas {
+  cursor: progress;
+  pointer-events: none;
+}
+.nx .pdf-editor .page-frame[aria-busy="false"] canvas {
+  cursor: crosshair;
+}
+@container (min-width: 1050px) {
+  .nx .timeline {
+    grid-template-columns: 1fr auto;
+    align-items: end;
+    gap: 8px 12px;
+  }
+  .nx .timeline > input,
+  .nx .timeline > .visual-row:first-child {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 375px) {
+  .nx:has(.tez-orb) .bottomnav button {
+    width: 42px;
+  }
+}
+.nx .pdf-editor .editor-status {
+  background: var(--accent-soft);
+  color: var(--ink);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+@media (max-width: 600px) {
+  .nx .tool-heading:has(+ .immersive) {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+  .nx .tool-heading:has(+ .immersive) > div:first-child {
+    flex: 1 1 0;
+    gap: 7px;
+  }
+  .nx .tool-heading:has(+ .immersive) .tool-actions {
+    flex-wrap: nowrap;
+    gap: 5px;
+  }
+  .nx .tool-heading:has(+ .immersive) .tool-actions .button {
+    font-size: 0;
+    padding: 0;
+    width: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    gap: 0;
+  }
+  .nx .tool-heading:has(+ .immersive) .tool-actions svg {
+    width: 19px;
+    height: 19px;
+  }
+}
+@media (max-width: 350px) {
+  .nx .tool-heading:has(+ .immersive) h1 {
+    font-size: 18px;
+  }
+}
+
+.nx .inspector .visual-color,
+.nx .pdf-editor .visual-color {
+  gap: 8px;
+}
+.nx .visual-color input[type="color"] {
+  flex: 0 0 48px;
+  width: 48px;
+  height: 48px;
+}
+.nx .visual-color b {
+  flex: none;
+  white-space: nowrap;
+  margin-right: 0;
+}

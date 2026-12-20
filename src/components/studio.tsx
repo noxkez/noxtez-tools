@@ -1,4 +1,5 @@
 "use client";
+import {FileActions} from "./file-actions";
 import dynamic from "next/dynamic";
 import type {Tool} from "@/lib/catalog";
 import {useState,useEffect,useRef} from "react";
@@ -14,6 +15,8 @@ import {bindPersistentStudioEdits} from "./studio/edit-draft";
 import type {EditorProps} from "./studio/common";
 import {SourceFilePreviews} from "./source-file-previews";
 const editors={
+ "video-editor":dynamic<EditorProps>(()=>import("./studio/media-editor")),
+ "image-collage":dynamic<EditorProps>(()=>import("./studio/collage")),
  "video-clip":dynamic<EditorProps>(()=>import("./studio/video-clip")),
  "video-compress":dynamic<EditorProps>(()=>import("./studio/video-compress")),
  "video-inspection":dynamic<EditorProps>(()=>import("./studio/video-inspection")),
@@ -44,7 +47,7 @@ const editors={
  media:dynamic<EditorProps>(()=>import("./studio/media"))
 };
 // These editors already show the selected source in their own workspace.
-const studioSourcePreview=new Set(["photo","pdf","media","video-clip","video-compress"]);
+const studioSourcePreview=new Set(["advanced","organize","photo","pdf","media","video-clip","video-compress","image-collage","video-editor"]);
 export function Studio({tool}:{tool:Tool}){
   const [files,setFiles]=useState<File[]>([]);
   const [editDraftId,setEditDraftId]=useState<string>();
@@ -170,7 +173,7 @@ export function Studio({tool}:{tool:Tool}){
         if(!latest)return;
         await forgetLegacyStudioCopy();
         await forgetPersistentToolDraft(tool.id,latest);
-        if(allowsActiveRecovery)await saveActiveTabFiles(activeKey,files.some(file=>file.name.startsWith("clipboard."))?[]:files);
+        if(allowsActiveRecovery)await discardActiveTabFiles(activeKey);
         if(current===token.current){setDeviceRevision(undefined);setDeviceActive(false);}
         return;
       }
@@ -202,18 +205,21 @@ export function Studio({tool}:{tool:Tool}){
       if(current===token.current)setRecoveryIssue("The browser could not remove the local draft. Try again.");
     }finally{if(current===token.current)setRecoveryBusy(false);}
   }
-  const Editor=editors[tool.studio!];
+  const Editor=tool.id==="photo-editor"?editors["video-editor"]:editors[tool.studio!];
   const formatSpec=toolFileFormatSpec(tool);
-  const ready=files.length || !tool.input || ["text-to-pdf","html-format","invoice-batch-review","lead-follow-up"].includes(tool.id) || tool.category==="data";
-  return <div className="visual-studio panel" onDragOver={e=>{if(tool.input==="file")e.preventDefault();}} onDrop={e=>{if(tool.input==="file"){e.preventDefault();void add(Array.from(e.dataTransfer.files));}}}>
+  const immersive=tool.studio==="advanced"||["photo-editor","video-editor","image-collage"].includes(tool.id);
+  const ready=tool.id==="pdf-editor"||files.length || !tool.input || tool.studio==="code" || ["text-to-pdf","html-format","invoice-batch-review","lead-follow-up"].includes(tool.id) || tool.category==="data";
+  return <div className={"visual-studio panel"+(immersive?" immersive":"")+(ready?" has-editor":"")} onDragOver={e=>{if(tool.input==="file")e.preventDefault();}} onDrop={e=>{if(tool.input==="file"){e.preventDefault();void add(Array.from(e.dataTransfer.files));}}}>
+    {error&&<p className="form-error" role="alert">{error}</p>}
+    {!!ready&&immersive&&<Editor key={revision+":"+(files.length?"input":"example")} id={tool.id} files={files} openFile={tool.input==="file"?()=>picker.current?.click():undefined} editDraftId={deviceEditId??(retainEdits?editDraftId:undefined)}/>}
     {tool.input==="file"&&<div className={"visual-loader "+(files.length?"loaded":"")}>
       <input ref={picker} hidden aria-label="Open local file" type="file" accept={formatSpec.accept} multiple={tool.multiple} onChange={e=>{void add(Array.from(e.target.files??[]));e.target.value="";}}/>
       <button className="button button-primary" onClick={()=>picker.current?.click()}><FileUp size={17}/>{files.length?tool.multiple?"Add files":"Replace file":tool.multiple?"Choose files":"Choose a file"}</button>
-      <span>{files.length?files.length===1?files[0].name:files.length+" files":"or drop files here · "+fileSize(tool.maxBytes)+" per file"}{tool.multiple&&<small> · Up to {tool.maxFiles} files, {fileSize(tool.maxInputBatchBytes ?? MAX_BATCH_BYTES)} total</small>}</span>
-      {!!files.length&&<button className="button button-outline" disabled={recoveryBusy||!deviceReady} onClick={()=>void clearFiles()}>Clear</button>}
+      <span>{files.length?files.length===1?files[0].name:files.length+" files":"or drop files here"+(tool.maxBytes===Number.MAX_SAFE_INTEGER?"":" · "+fileSize(tool.maxBytes)+" per file")}{tool.multiple&&<small> · Up to {tool.maxFiles} files{tool.maxInputBatchBytes!==Number.MAX_SAFE_INTEGER&&", "+fileSize(tool.maxInputBatchBytes ?? MAX_BATCH_BYTES)+" total"}</small>}</span>
+      {!!files.length&&<FileActions files={files} toolId={tool.id}/>}
+      {!!files.length&&<button className="button destructive" disabled={recoveryBusy||!deviceReady} onClick={()=>void clearFiles()}>Clear</button>}
     </div>}
     {tool.input==="file"&&<p className="small muted">File formats: {formatSpec.label}{formatSpec.browserDependent&&" · Browser codec support varies."}</p>}
-    {error&&<p className="form-error" role="alert">{error}</p>}
     {files.length===1&&editDraftSupported&&!deviceActive&&inlineConsent&&<label className="visual-row"><span><input type="checkbox"
       checked={inlineConsent} disabled={recoveryBusy} onChange={()=>void removeLegacyInlineRecovery()}/>
       {" "}Legacy tab copy enabled</span><small>This previously opted-in copy still uses its original expiry. Uncheck to remove it. The device copy below has no fixed expiry.</small></label>}
@@ -228,6 +234,6 @@ export function Studio({tool}:{tool:Tool}){
       setRetainEdits(false);
     }}/> Keep these edits in this tab</span><small>Photo adjustments, page order, and up to 40 PDF text marks, notes, checks or highlights. Export other PDF edits and signatures before refreshing.</small></label>}
     {files.length>0&&!studioSourcePreview.has(tool.studio!)&&<SourceFilePreviews files={files}/>}
-    {!!ready && <Editor key={revision} id={tool.id} files={files} editDraftId={deviceEditId??(retainEdits?editDraftId:undefined)}/>}
+    {!!ready && !immersive && <Editor key={revision} id={tool.id} files={files} editDraftId={deviceEditId??(retainEdits?editDraftId:undefined)}/>}
   </div>;
 }

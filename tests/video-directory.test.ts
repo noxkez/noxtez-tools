@@ -4,6 +4,7 @@ import {getTool, searchTools, tools} from "../src/lib/catalog";
 import {supportsInspectedFile} from "../src/lib/files";
 
 const additions={
+  "video-editor":"WebM / PNG",
   "video-compress":"WebM",
   "video-resize":"WebM",
   "video-mute":"WebM without audio",
@@ -24,7 +25,7 @@ test("each video tool is a unique browser-local route for video input",()=>{
     assert.equal(tool.environment,"browser");
     assert.deepEqual(tool.formats,["VIDEO"]);
     assert.equal(tool.output,output);
-    assert.equal(tool.maxBytes,25_000_000);
+    assert.equal(tool.maxBytes,id==="video-extract-audio"?25_000_000:Number.MAX_SAFE_INTEGER);
     assert.equal(supportsInspectedFile(tool,clip,{format:"VIDEO",label:"WebM"}),true);
     assert.equal(supportsInspectedFile(tool,clip,{format:"AUDIO",label:"Audio"}),false);
   }

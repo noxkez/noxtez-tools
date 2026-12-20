@@ -1,6 +1,6 @@
 import type { Format, Tool } from "./catalog";
 import {parseDelimitedRows,type CsvDelimiter} from "../engine/csv";
-import {regionalCsvTools} from "./file-format-spec";
+import {regionalCsvTools,sourceFileTypes} from "./file-format-spec";
 export {toolFileFormatSpec} from "./file-format-spec";
 
 export const MAX_FILE_BYTES = 25_000_000;
@@ -15,7 +15,8 @@ export type FileInspection = {
 const found = (format:Format,label:string=format):FileInspection => ({format,label});
 const failed = (issue:NonNullable<FileInspection["issue"]>,label:string):FileInspection => ({format:null,issue,label});
 const extensions:Record<string,string> = {pdf:"PDF",png:"PNG",jpg:"JPEG",jpeg:"JPEG",webp:"WebP",xlsx:"Excel workbook (XLSX)",xls:"Excel workbook (XLS)",docx:"Word document (DOCX)",doc:"Word document (DOC)",zip:"ZIP",csv:"CSV",tsv:"TSV",psv:"Pipe-delimited text",html:"HTML",htm:"HTML",json:"JSON",srt:"SubRip captions",vtt:"WebVTT captions"};
-const textExtension = new Set(["txt","md","log","jsonl","yaml","yml"]);
+const codeExtensions=new Set([...sourceFileTypes.values()].flat());
+const textExtension = new Set([...codeExtensions,"txt","md","log","jsonl","yaml","yml"]);
 async function inspectZip(file:File):Promise<FileInspection> {
   // Read filenames from the bounded central directory. Do not inflate entries to classify an upload.
   const tailStart=Math.max(0,file.size-65_557);
@@ -87,7 +88,7 @@ function adtsFrameLength(bytes:Uint8Array,offset:number) {
 }
 export async function inspectFile(file: File): Promise<FileInspection> {
   if(!file.size)return failed("empty","Empty file");
-  if(file.size>MAX_FILE_BYTES)return failed("oversize","Over "+fileSize(MAX_FILE_BYTES)+" file limit");
+
   const extension=file.name.match(/\.([^./\\]+)$/)?.[1].toLowerCase()??"";
   const mime=file.type.toLowerCase().split(";")[0];
   try{
@@ -145,6 +146,7 @@ export async function inspectFile(file: File): Promise<FileInspection> {
       if(/^\s*(?:\d+\s*\r?\n)?\s*\d{2,}:[0-5]\d:[0-5]\d,\d{3}\s*-->\s*\d{2,}:[0-5]\d:[0-5]\d,\d{3}/.test(text))return found("SRT","SubRip captions");
       return failed("invalid","No SubRip cue was found");
     }
+    if(codeExtensions.has(extension))return found("TEXT",extension.toUpperCase()+" source");
     const looksHtml=/^\s*(?:(?:<!--[\s\S]*?-->\s*)*)(?:<!doctype\s+html\b|<(?:html|head|body|main|article|section|div|p|style|script|meta|title|link|header|footer|span|table|form|ul|ol|h[1-6])\b)/i.test(text);
     if(extension==="html"||extension==="htm"||mime==="text/html"||looksHtml){
       if(!looksHtml&&!/<[a-z][\w:-]*(?:\s[^<>]*|\/?)>/iu.test(text))return failed("invalid","No HTML markup was found");
@@ -182,6 +184,8 @@ export function compatibleTools(list: Tool[], format: Format, bytes: number) {
 }
 export function supportsInspectedFile(tool:Tool, file:File, inspected:FileInspection){
   if(!inspected.format||file.size>tool.maxBytes||!tool.formats?.includes(inspected.format))return false;
+  const source=sourceFileTypes.get(tool.id);
+  if(source)return source.includes(file.name.split(".").at(-1)?.toLowerCase()??"");
   if(inspected.format!=="CSV"||inspected.delimiter===",")return true;
   return inspected.delimiter?regionalCsvTools.has(tool.id):tool.id==="csv-delimiters";
 }

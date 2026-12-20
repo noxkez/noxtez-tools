@@ -2,7 +2,7 @@
 import {useEffect,useState} from "react";
 import {useRouter} from "next/navigation";
 import Link from "next/link";
-import {Clock,File,Monitor,Moon,Settings2,Sun,Star,Trash2} from "lucide-react";
+import {Clock,File,Monitor,Moon,Settings2,Workflow,Sun,Star,Trash2} from "lucide-react";
 import { clearPersistentToolDrafts } from "@/lib/persistent-tool-drafts";
 import { clearHomeTrayDraft } from "@/lib/home-tray-draft";
 import { clearWorkbenchLocalData } from "@/lib/workbench-copy";
@@ -32,7 +32,7 @@ export function RecentPanel({full=false}:{full?:boolean}){
  const frequent=tools.filter(t=>personal.counts[t.id]).sort((a,b)=>personal.counts[b.id]-personal.counts[a.id]).slice(0,20);
  const fav=personal.favorite.flatMap(id=>tools.find(t=>t.id===id)??[]),recent=personal.recent.flatMap(id=>tools.find(t=>t.id===id)??[]);
  return <div className="return-area">
- <div className="recent-block"><div className="section-head"><h2><Clock size={19}/>Recent files</h2><Link href="/settings" className="button button-outline action-small"><Settings2 size={16}/>Settings</Link></div>
+ <div className="recent-block"><div className="section-head"><h2>Recent files</h2>{!full?<Link href="/workbench" className="button button-outline action-small"><Workflow size={16}/>Workbench</Link>:<Link href="/settings" className="button button-outline action-small"><Settings2 size={16}/>Settings</Link>}</div>
   <div className="return-box">
    {issue?<p>{issue}</p>:!rows.length?<><b>{history?"Your next file will appear here":"File history is off"}</b><p>{history?"Recent files stay in this browser.":"Turn on local history in Settings to remember filenames. Saving file copies is optional."}</p></>:rows.slice(0,full?12:3).map(row=>{
      const tool=tools.find(t=>t.id===row.tool);
@@ -42,10 +42,10 @@ export function RecentPanel({full=false}:{full?:boolean}){
      </div>;
    })}
   </div>
-  {recent.length>0&&<><h3>Recently used</h3><div className="visual-row">{recent.slice(0,full?30:5).map(t=><Link href={toolPath(t.id)} key={t.id} className="button button-outline action-small">{t.title}</Link>)}</div></>}
+  {full&&recent.length>0&&<><h3>Recently used</h3><div className="visual-row">{recent.slice(0,full?30:5).map(t=><Link href={toolPath(t.id)} key={t.id} className="button button-outline action-small">{t.title}</Link>)}</div></>}
  </div>
- <div><div className="section-head"><h2><Star size={19}/>Your favorites</h2></div>
- <div className="return-box">{!fav.length?<><b>Keep your go-to tools here</b><p>Use the star on any tool to pin it to your dashboard.</p></>:fav.slice(0,full?100:5).map(t=><Link className="favorite-line" href={toolPath(t.id)} key={t.id}><ToolIcon name={t.icon??getCategory(t.category)!.icon} size={17}/>{t.title}</Link>)}</div></div>
+ {full&&<div><div className="section-head"><h2><Star size={19}/>Your favorites</h2></div>
+ <div className="return-box">{!fav.length?<><b>Keep your go-to tools here</b><p>Use the star on any tool to pin it to your dashboard.</p></>:fav.slice(0,full?100:5).map(t=><Link className="favorite-line" href={toolPath(t.id)} key={t.id}><ToolIcon name={t.icon??getCategory(t.category)!.icon} size={17}/>{t.title}</Link>)}</div></div>}
  {!full && frequent.length>=3 && <section className="local-ranking"><div><h2>Most used on this device</h2><p>Based on tool activity in this browser.</p></div>
  <div>{frequent.map((t,i)=><Link key={t.id} href={toolPath(t.id)} prefetch={false}><small>{String(i+1).padStart(2,"0")}</small><ToolIcon name={t.icon??getCategory(t.category)!.icon} size={17}/><b>{t.title}</b><small>{personal.counts[t.id]}×</small></Link>)}</div></section>}
  </div>;

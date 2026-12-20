@@ -95,7 +95,9 @@ test("PDF editor restores a text mark and current page only until opting out",as
   await expect(opt).not.toBeChecked();
   await page.reload();
   await page.locator("html[data-large]").waitFor();
-  await expect(pagePicker).toHaveCount(0);
+  await expect(page.getByText(/Project brief · Editable example/)).toBeVisible();
+  await expect(pagePicker).toHaveValue("0");
+  await expect(opt).toHaveCount(0);
   await page.getByLabel("Open local file",{exact:true}).setInputFiles(await pdfFixture());
   await expect(pagePicker).toHaveValue("0");
   await expect(page.locator(".pdf-editor")).toHaveAttribute("aria-busy","false");

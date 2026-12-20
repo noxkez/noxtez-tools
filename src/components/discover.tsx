@@ -1,11 +1,13 @@
 "use client";
+import { ActionGlyph } from "./action-glyph";
+import { HomeSupport } from "./home-support";
 import { DropScene } from "./drop-scene";
 
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { ChevronRight, Clipboard,Clock3, FileUp, HardDrive, Search, ShieldCheck, Star, Trash2, UploadCloud, Workflow } from "lucide-react";
-import { useEffect,useMemo,useId,useRef, useState } from "react";
+import { Upload, Clipboard,Clock3, FileUp, HardDrive, Search, ShieldCheck, Star, Trash2, Workflow } from "lucide-react";
+import { useDeferredValue,useEffect,useMemo,useId,useRef, useState } from "react";
 import { navigationCategories, orderToolsForNavigation, getCategory, searchTools, toolPath, type Tool } from "@/lib/catalog";
 import { inspectFile, fileSize, MAX_BATCH_BYTES, stageFiles, supportsInspectedFile, type FileInspection } from "@/lib/files";
 import { usePersonal } from "@/lib/personal";
@@ -22,7 +24,7 @@ const homeTabWorkspace="home:tray";
 const workbenchFormats = new Set(["CSV", "JSON", "PDF", "PNG", "JPEG", "WebP"]);
 type Dropped = HomeTrayFile & { inspected: FileInspection; transientText?:boolean };
 const requireTwo = new Set(["pdf-merge","csv-append"]);
-const priority = ["csv-studio","csv-delimiters","csv-append","xlsx-to-csv","docx-text-extractor","html-format","pdf-editor","pdf-reader","pdf-merge","photo-editor","image-convert","audio-trim","video-compress","video-clip","video-resize","video-extract-audio","video-mute","video-frame","video-contact-sheet","video-thumbnails","video-metadata","zip-extract"];
+const priority = ["video-editor","image-collage","csv-studio","csv-delimiters","csv-append","xlsx-to-csv","docx-text-extractor","html-format","pdf-editor","pdf-reader","pdf-merge","photo-editor","image-convert","audio-trim","video-compress","video-clip","video-resize","video-extract-audio","video-mute","video-frame","video-contact-sheet","video-thumbnails","video-metadata","zip-extract"];
 const score=(tool:Tool)=>{const rank=priority.indexOf(tool.id);return rank<0?priority.length:rank;};
 function individualTools(tools:Tool[],item:Dropped){
   return tools.filter(tool=>!requireTwo.has(tool.id)&&supportsInspectedFile(tool,item.file,item.inspected)).sort((a,b)=>score(a)-score(b));
@@ -174,8 +176,8 @@ export function UniversalDrop() {
     const descriptionId = trayId+"-"+group+"-"+key+"-description";
     return <button type="button" className={"button match-action "+tray.action+" tone-"+category?.color} key={key} aria-label={caption} aria-describedby={descriptionId}
       onClick={()=>{stageFiles(tool.id,files);router.push(toolPath(tool.id));}}>
-      <span className={tray.actionIcon} aria-hidden="true"><ToolIcon name={tool.icon??category?.icon??"grid"} size={19}/></span>
-      <span className={tray.actionCopy}><strong>{caption}</strong><span id={descriptionId}>{tool.description}</span></span><ChevronRight className={tray.actionArrow} size={16} aria-hidden="true"/></button>;
+      <ActionGlyph tool={tool}/>
+      <span className={tray.actionCopy}><strong>{caption}</strong><span id={descriptionId}>{tool.description}</span></span></button>;
   }
   function noTools(item:Dropped) {
     const {format,issue}=item.inspected;
@@ -235,22 +237,21 @@ export function UniversalDrop() {
     }catch{setIssue("Could not inspect the selected files.");}
     finally{finish();}
   }
-  return <section data-support-busy={drag||busy||items.length>0 ? "" : undefined} className={"launchpad " + (drag ? "is-dragging" : "")} onDragOver={event => { event.preventDefault(); setDrag(true); }} onDragLeave={event => { if (!event.currentTarget.contains(event.relatedTarget as Node)) setDrag(false); }} onDrop={event => { event.preventDefault(); setDrag(false); void add(event.dataTransfer.files); }} aria-labelledby="file-drop-title">
+  return <section data-support-busy={drag||busy||items.length>0 ? "" : undefined} className={"launchpad hero " + (drag ? "is-dragging" : "")} onDragOver={event => { event.preventDefault(); setDrag(true); }} onDragLeave={event => { if (!event.currentTarget.contains(event.relatedTarget as Node)) setDrag(false); }} onDrop={event => { event.preventDefault(); setDrag(false); void add(event.dataTransfer.files); }} aria-labelledby="file-drop-title">
     <input ref={fileInput} type="file" multiple hidden aria-label="Choose files" onChange={event => { if (event.target.files) void add(event.target.files); event.target.value = ""; }}/>
-    {items.length === 0 ? <><div className="launch-copy"><span className="launch-label"><span/>{tools.length} tools</span>
-      <div className="launch-heading"><h1 id="file-drop-title">Your everyday <span>digital toolkit.</span></h1><DropScene decoration="mobile"/></div>
-      <p>Drop a file or paste something here to find the right tool.</p>
-      <div className="hero-actions"><button className="button button-primary" onClick={() => {restoreAllowed.current=false;fileInput.current?.click();}} disabled={busy||!ready}><UploadCloud size={19}/>{busy ? "Checking files…" : "Choose files"}</button>
+    {items.length === 0 ? <div className="hero2">
+      <h1 id="file-drop-title">Drop a file here<span>.</span></h1>
+      <p>We’ll find the right tools for your file.</p>
+      <div className="uploadbar"><button className="button button-primary" onClick={() => {restoreAllowed.current=false;fileInput.current?.click();}} disabled={busy||!ready}><Upload size={18}/>{busy ? "Checking files…" : "Choose files"}</button>
       <button className="button button-outline" type="button" disabled={busy||!ready} onClick={()=>void paste()}><Clipboard size={16}/>Paste</button></div>
-      <Link className={"button button-outline "+tray.workbenchEntry} href="/workbench"><Workflow size={16} aria-hidden="true"/>Workbench</Link>
-      <small><ShieldCheck size={15}/> Your files stay on this device</small>
+      <HomeSupport/>
       {saved&&ready&&<div className={tray.controls}>
         <p role="status">A saved tray (with {saved.files.length} {saved.files.length===1?"file":"files"}) is still in this browser.</p>
         <button className="button button-outline action-small" type="button" disabled={busy} onClick={()=>void clear(true)}>Forget saved tray</button>
       </div>}
       {status&&<p role="status" className={tray.privacy}>{status}</p>}
       {issue&&<p role="alert" className="small danger">{issue}</p>}
-    </div><DropScene/></> : <div className={"drop-filled "+tray.shell}>
+    <DropScene/></div> : <div className={"drop-filled "+tray.shell}>
       <div className={tray.layout}>
         <section className={tray.details} aria-label="File details">
           <div className={tray.header}>
@@ -290,10 +291,10 @@ export function UniversalDrop() {
             const matches=perFile[index];
             return <div className={"drop-file-tools "+tray.suggestions} role="group" aria-label={"Tools for "+item.file.name} key={item.file.name+"-"+index}>
               {items.length>1&&<h4>{item.file.name}</h4>}
-              {item.inspected.format&&!item.inspected.issue&&workbenchFormats.has(item.inspected.format)&&<button type="button" className={"button match-action "+tray.action+" tone-green"} aria-label="Open in Workbench" disabled={busy} onClick={()=>void openWorkbench(item)}>
+              {item.file.size<=25_000_000&&item.inspected.format&&!item.inspected.issue&&workbenchFormats.has(item.inspected.format)&&<button type="button" className={"button match-action "+tray.action+" tone-green"} aria-label="Open in Workbench" disabled={busy} onClick={()=>void openWorkbench(item)}>
                 <span className={tray.actionIcon} aria-hidden="true"><Workflow size={19}/></span>
                 <span className={tray.actionCopy}><strong>Open in Workbench</strong><span>Inspect, chain fixes, and export on this device.</span></span>
-                <ChevronRight className={tray.actionArrow} size={16} aria-hidden="true"/>
+
               </button>}
               {matches.length>0?<div className="drop-matches">{matches.map(tool=>action(tool,[item.file],tool.title,tool.id,"file-"+index))}</div>:<p className={tray.noTools}>{noTools(item)}</p>}
             </div>;
@@ -328,7 +329,8 @@ export function ToolDirectory({ initial = "" }: { initial?: string }) {
   const favorites = useMemo(() => new Set(favorite),[favorite]);
   const scoped = useMemo(() => category ? tools.filter(tool => tool.category === category) : tools,[category,tools]);
   const navigationOrder = useMemo(() => orderToolsForNavigation(tools),[tools]);
-  const results = useMemo(() => category || filter.trim() ? searchTools(filter,scoped,scoped.length) : navigationOrder,[category,filter,scoped,navigationOrder]);
+  const query=useDeferredValue(filter);
+  const results = useMemo(() => category || query.trim() ? searchTools(query,scoped,scoped.length) : navigationOrder,[category,query,scoped,navigationOrder]);
   const categoryOptions = useMemo(() => {
     const enabled = new Set(tools.map(tool => tool.category));
     return navigationCategories.filter(item => enabled.has(item.id));

@@ -41,7 +41,7 @@ const field = (key: string, label: string, value: string): InputField => ({ key,
 export type Format = "PDF" | "PNG" | "JPEG" | "WebP" | "CSV" | "JSON" | "TEXT" | "HTML" | "XLSX" | "DOCX" | "ZIP" | "AUDIO" | "VIDEO" | "SRT" | "VTT";
 export type Definition = {
   id: string; title: string; category: CategoryId; description: string; keywords: string;
-  guide: string; studio?:"video-clip"|"video-compress"|"video-inspection"|"video-extract-audio"|"lead-follow-up"|"ai-usage-log"|"recall"|"regional-text"|"sales-analysis"|"prompt-output-eval"|"subtitle-studio"|"invoice-review"|"career"|"office"|"csv-delimiters"|"csv-reshape"|"csv-schema"|"csv-reconciliation"|"colors"|"photo"|"pdf"|"organize"|"files"|"media"|"advanced"|"code"|"life"|"games"; input?: "text" | "file"; formats?: Format[]; output?: string;
+  guide: string; studio?:"video-editor"|"image-collage"|"video-clip"|"video-compress"|"video-inspection"|"video-extract-audio"|"lead-follow-up"|"ai-usage-log"|"recall"|"regional-text"|"sales-analysis"|"prompt-output-eval"|"subtitle-studio"|"invoice-review"|"career"|"office"|"csv-delimiters"|"csv-reshape"|"csv-schema"|"csv-reconciliation"|"colors"|"photo"|"pdf"|"organize"|"files"|"media"|"advanced"|"code"|"life"|"games"; input?: "text" | "file"; formats?: Format[]; output?: string;
   fields?: InputField[]; icon?: string; sample?: string; multiple?: boolean; maxFiles?: number; maxInputBytes?: number; maxInputBatchBytes?: number;
 };
 const definitions: Definition[] = [
@@ -52,7 +52,7 @@ const definitions: Definition[] = [
   { id: "word-count", title: "Word Counter", category: "text", icon: "text", description: "Count words, characters, sentences, and reading time.", keywords: "length character paragraph essay word count sentence reading time", guide: "Paste text and run the counter. Reading time uses 200 words per minute. Character counts use Unicode code points.", input: "text", formats: ["TEXT"], sample: "Every good idea starts with a few words." },
   { id: "password", title: "Password Generator", category: "security", icon: "key", description: "Create a random password using browser cryptography.", keywords: "secure random strong credential secret generate password", guide: "Choose a length from 12 to 128. Generate a password, then copy it to your password manager.", fields: [number("length","Length","24"), choice("alphabet","Character set",["Letters, digits & symbols","Letters & digits","Letters only"])] },
   { id: "profit-margin", title: "Profit Margin Calculator", category: "business", icon: "chart", description: "Calculate gross profit, margin, and markup.", keywords: "business profit gross margin markup revenue cost earnings", guide: "Enter revenue and cost in the same currency. Margin uses revenue as its denominator, and markup uses cost. Zero cost yields an undefined markup.", fields: [number("revenue","Revenue","1000"), number("cost","Cost","600")] },
-  { id: "qr-code", title: "QR Code Generator", category: "general", icon: "qr", description: "Turn a link or text into a downloadable QR code.", keywords: "qr qrcode barcode scan create link URL", guide: "Enter up to 1,000 UTF-8 bytes of text or a URL. Generate and download a PNG. The code stores the text you enter.", input: "text", output: "PNG", sample: "https://noxtez.com" },
+  { id: "qr-code", title: "QR Code Generator", category: "general", icon: "qr", description: "Turn a link or text into a downloadable QR code.", keywords: "qr qrcode barcode scan create link URL", guide: "Enter up to 1,000 UTF-8 bytes of text or a URL. Choose a PNG or scalable SVG and an error correction level. The code stores the text you enter.", input: "text", output: "PNG / SVG", fields:[choice("format","Image format",["PNG","SVG"]),choice("correction","Error correction",["M","L","Q","H"]),choice("resolution","Target width (px)",["384","768","1536"])], sample: "https://noxtez.com" },
   { id: "pdf-split", title: "Split PDF", category: "pdf", icon: "file", description: "Extract chosen pages or save each page as its own PDF.", keywords: "separate extract page range split pages pdf", guide: "Select a PDF and enter a page list such as 1,3-5. Choose combined or individual output. Blank selects all pages.", input: "file", formats: ["PDF"], output: "PDF", fields: [field("pages","Page selection",""), choice("mode","Output mode",["Combined PDF","Individual files"])] },
   { id: "pdf-rotate", title: "Rotate PDF", category: "pdf", icon: "file", description: "Rotate selected pages in a PDF.", keywords: "turn orientation pdf sideways", guide: "Select a PDF, set the rotation, and enter a page selection such as 2,4-6. Blank selects all pages.", input: "file", formats: ["PDF"], output: "PDF", fields: [field("pages","Page selection",""), choice("angle","Clockwise rotation",["90","180","270"])] },
   { id: "pdf-reorder", title: "Reorder PDF Pages", category: "pdf", icon: "file", description: "Rearrange or omit PDF pages in a specified order.", keywords: "rearrange delete remove move pdf pages", guide: "Enter the pages in the order you want to keep them, such as 3,1,2. Omitted pages are removed.", input: "file", formats: ["PDF"], output: "PDF", fields: [field("pages","Page order","")] },
@@ -101,9 +101,13 @@ function relatedTools(tool:Definition){
   return [ids[index-1],ids[index+1],ids[index+2],...ids.slice(0,4)].filter((id,i,list)=>!!id && id!==tool.id && list.indexOf(id)===i).slice(0,3);
 }
 const customIcons:Record<string,string>={"image-crop":"crop","image-rotate":"rotate","image-resize":"resize","image-colors":"pick","image-flip":"flip","image-watermark":"stamp","photo-editor":"edit","image-border":"frame","image-blur":"blur","strip-metadata":"metadata","meme-maker":"text","screenshot-studio":"camera","pdf-annotate":"highlight","pdf-links":"link","pdf-bookmarks":"bookmark","pdf-ocr":"scan","pdf-text-editor":"write","pdf-editor":"write","pdf-sign":"signature","pdf-whiteout":"erase","pdf-shapes":"draw","pdf-logo":"image","zip-create":"archive","zip-extract":"archive","hex-color-picker":"pick","contrast-studio":"contrast"};
+// Files are passed by reference. Byte limits belong to specific parsers or
+// storage operations, not to the file picker or the preview.
+const localMedia=(tool:Definition)=>tool.input==="file"&&tool.formats?.every(type=>["VIDEO","PDF","JPEG","PNG","WebP"].includes(type))&&tool.id!=="video-extract-audio";
 export const tools: Tool[] = definitions.map(tool => ({
   ...tool, icon:customIcons[tool.id]??tool.icon, slug: tool.id, subcategory: tool.input === "file" ? "Files" : "Utilities",
-  environment: "browser", maxBytes: tool.maxInputBytes ?? (tool.input === "file" ? 25_000_000 : 1_000_000),
+  environment: "browser", maxBytes: tool.maxInputBytes ?? (localMedia(tool)?Number.MAX_SAFE_INTEGER:tool.input === "file" ? 25_000_000 : 1_000_000),
+  maxInputBatchBytes:tool.maxInputBatchBytes??(localMedia(tool)?Number.MAX_SAFE_INTEGER:undefined),
   permissions: [], implementation: "implemented", testStatus: "verified", version: "1.0.0",
   seo: { title: tool.title, description: tool.description },
   related: relatedTools(tool),
@@ -121,6 +125,42 @@ function searchableFileAliases(tool: Tool) {
   fileAliases.set(tool, aliases);
   return aliases;
 }
+const taskAliases: Record<string,string> ={
+"pdf-merge":"join combine bind stitch two files one pdf documents together",
+"pdf-split":"separate pages break divide extract document",
+"pdf-compress":"reduce size shrink smaller big pdf lighter file optimize document",
+"image-compress":"reduce file size shrink smaller photo picture jpeg jpg png webp optimize",
+"image-resize":"resize photo width dimensions change pixels height",
+"image-convert":"jpg jpeg png gif webp photo picture convert file format",
+"hex-color-picker":"sample hex rgb eyedropper pick colour screen swatch",
+"photo-editor":"edit image picture filters brightness adjust photo",
+"word-count":"count words characters letters length paragraph text",
+"json-format":"pretty print prettify json indent format validate fix syntax",
+"pdf-to-text":"copy extract text document",
+"pdf-to-images":"pdf jpeg jpg png export pages pictures",
+"image-to-pdf":"pictures jpg photos jpeg png pdf scan",
+"pdf-editor":"modify edit change text document",
+"pdf-ocr":"recognize searchable scanned text document",
+"password":"strong random secure password",
+"qr-code":"qr code website url link scan",
+"zip-create":"zip archive compress multiple files",
+"csv-to-json":"convert spreadsheet data csv json",
+"pdf-sign":"signature sign pdf",
+"uuid":"generate unique id",
+"audio-trim":"cut song music clip audio mp3"
+};
+
+const searchIndex=new WeakMap<Tool,{title:string;aliases:string;indexed:string[]}>();
+function indexTool(tool:Tool){
+  let index=searchIndex.get(tool);
+  if(!index){
+    const title=tool.title.toLowerCase();
+    const aliases=[tool.id,tool.keywords,...(tool.formats??[]),searchableFileAliases(tool),taskAliases[tool.id]??""].join(" ").toLowerCase();
+    index={title,aliases,indexed:(title+" "+aliases+" "+tool.description.toLowerCase()).match(/[a-z0-9]+/g)??[]};
+    searchIndex.set(tool,index);
+  }
+  return index;
+}
 export function searchTools(query: string, list = tools, limit = 30) {
   const words = query.toLowerCase().match(/[a-z0-9]+/g) ?? [];
   const stop = new Set(["i","want","need","a","the","can","to","into","how","do","my","for","please","with","of","you","in","is","an","noxtez","tool","tools","it","which","what","does","use","me"]);
@@ -128,11 +168,9 @@ export function searchTools(query: string, list = tools, limit = 30) {
   if (!tokens.length) return query.trim() ? [] : list.slice(0, limit);
   const exact = words.join(" ");
   const scored = list.map(tool => {
-    const title = tool.title.toLowerCase();
-    const aliases = tool.id+" "+tool.keywords.toLowerCase() + " " + (tool.formats ?? []).join(" ").toLowerCase() + " " + searchableFileAliases(tool);
-    const indexed = (title + " " + aliases + " " + tool.description.toLowerCase()).match(/[a-z0-9]+/g) ?? [];
+    const {title,aliases,indexed}=indexTool(tool);
     const matches = tokens.filter(token => indexed.some(word => word === token || (token.length > 2 && (word.startsWith(token) || token === word + "s"))));
-    const score = matches.reduce((sum, token) => sum + (title.includes(token) ? 7 : aliases.includes(token) ? 4 : 1), 0);
+    const score = (exact==="pdf"&&["pdf-merge","pdf-compress","pdf-split","pdf-editor"].includes(tool.id)?14:0) + matches.reduce((sum, token) => sum + (title.includes(token) ? 7 : aliases.includes(token) ? 4 : 1), 0);
     return { tool, matched: matches.length, score: score + (matches.length===tokens.length?12:0) + 5*matches.length + (title === query.trim().toLowerCase() || tool.id === query.trim().toLowerCase() ? 1000 : 0) + (title.includes(exact) && exact.length > 2 ? 9 : 0) };
   });
   return scored.filter(entry => entry.matched > 0).sort((a,b) => b.score - a.score || b.matched - a.matched).slice(0, limit).map(entry => entry.tool);

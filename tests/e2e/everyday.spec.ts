@@ -1,3 +1,4 @@
+import {videoTools} from "../../src/lib/directory/video";
 import {workflowTools} from "../../src/lib/directory/workflows";
 import { test, expect } from "@playwright/test";
 import { studioTools } from "../../src/lib/directory/studio";
@@ -131,8 +132,8 @@ test("white, one-click black, all tools and local preferences", async ({ page })
   await page.getByLabel("First quick actions").selectOption("Play");
   await page.getByRole("switch", { name: "Private tool use" }).click();
   await page.goto("/");
-  await expect(page.getByRole("button", { name: "Play", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Quick actions: Play", exact: true })).toHaveAttribute("aria-pressed", "true");
   await page.goto("/tools");
-  await expect(page.locator(".tool-grid .tool-card")).toHaveCount(1008+workflowTools.length);
+  await expect(page.locator(".tool-grid .tool-card")).toHaveCount(1008+workflowTools.length+videoTools.length);
   await expect(page.getByText(/Show more tools/)).toHaveCount(0);
 });

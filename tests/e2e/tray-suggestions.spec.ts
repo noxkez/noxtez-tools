@@ -24,8 +24,8 @@ test("file tray distinguishes invalid, unknown, and unprocessable files",async({
     {name:"unknown.xyztest",mimeType:"application/octet-stream",buffer:Buffer.from("unknown payload")},
     {name:"too-large.html",mimeType:"text/html",buffer:Buffer.from("<p>"+"a".repeat(100_000)+"</p>")}
   ]);
-  await expect(page.getByText("Does not match a valid Excel workbook",{exact:false})).toBeVisible();
-  await expect(page.getByText("Unsupported file type",{exact:false})).toBeVisible();
+  await expect(page.locator(".launchpad small").filter({hasText:"Does not match a valid Excel workbook" })).toBeVisible();
+  await expect(page.locator(".launchpad small").filter({hasText:"Unsupported file type"})).toBeVisible();
   const html=page.getByRole("group",{name:"Tools for too-large.html"});
   await expect(html.getByText("This file exceeds the available tool limit",{exact:false})).toBeVisible();
   await expect(html.getByRole("button",{name:"HTML Formatter"})).toHaveCount(0);

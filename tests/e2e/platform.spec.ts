@@ -24,8 +24,8 @@ async function join(page:Page,username:string) {
 
 test("discover, search, tools, favorites and recent usage",async ({page}) => {
   await page.goto("/");
-  await expect(page.getByRole("heading",{name:"Your everyday digital toolkit."})).toBeVisible();
-  await page.getByRole("button",{name:/Search \d+ tools by name or task/}).click();
+  await expect(page.getByRole("heading",{name:"Drop a file here."})).toBeVisible();
+  await page.getByRole("button",{name:/Search [\d,]+ tools or describe a task/}).click();
   await page.getByRole("textbox",{name:"Find tools"}).fill("json format");
   await page.getByRole("dialog").getByRole("link",{name:/JSON Formatter/}).click();
   await expect(page).toHaveURL(/\/tools\/json-format$/);
@@ -70,6 +70,10 @@ test("universal file staging and real downloadable PDF merge",async ({page}) => 
   expect(output.getPage(0).getWidth()).toBe(210);
 
   await page.reload();
+  // Reload restores the active tab's selection. Clear it before a second job.
+  await expect(page.locator(".processor-files li b")).toHaveText(["b.pdf","a.pdf"]);
+  for(const name of ["a.pdf","b.pdf"])await page.getByRole("button",{name:"Remove "+name,exact:true}).click();
+  await expect(page.locator(".processor-files li")).toHaveCount(0);
   const picker = page.getByLabel("Open local file");
   await picker.setInputFiles(await tinyPdf("first.pdf",290));
   await expect(page.getByRole("button",{name:"Add more files"})).toBeVisible();
@@ -192,7 +196,7 @@ test("owner credential gate, catalog changes, sponsor campaign and aggregates",a
   expect(mutation.status()).toBe(403);
   await page.goto("/");
   await expect(page.locator(".ad-tile")).toHaveCount(5);
-  await page.getByRole("link",{name:/Sponsor a slot/}).click();
+  await page.getByRole("link",{name:/Request placement · Slot 01/}).click();
   await expect(page).toHaveURL(/\/contact\?slot=1#sponsorship$/);
   const sponsorship=page.getByRole("region",{name:"Sponsorship · Slot 01"});
   await expect(sponsorship).toBeVisible();
@@ -224,18 +228,19 @@ test("owner credential gate, catalog changes, sponsor campaign and aggregates",a
   await page.getByLabel("Homepage slots (0–24)").fill("3");
   await page.getByRole("button",{name:"Update slots"}).click();
   await expect.poll(async()=> (await (await page.request.get("/api/owner")).json()).homeSlots).toBe(3);
-  await page.getByText("New sponsor campaign",{exact:true}).click();
-  await page.getByLabel("Sponsor name").fill("Example sponsor");
-  await page.getByLabel("HTTPS destination").fill("https://example.com/verified-test");
+  const editor=page.locator("details").filter({has:page.locator("summary",{hasText:"New sponsor campaign"})});
+  await editor.locator("summary").click();
+  await editor.getByLabel("Sponsor name").fill("Example sponsor");
+  await editor.getByLabel("HTTPS destination").fill("https://example.com/verified-test");
   const sponsorDescription="Compare monthly reports, check spreadsheet data, and reconcile file exports in one workspace.";
-  await page.getByLabel("Description").fill(sponsorDescription);
-  await page.getByLabel("Optional logo").setInputFiles({name:"sample.png",mimeType:"image/png",buffer:Buffer.from("iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAAKklEQVR4nGPIMrxHU8QwasGoBaMWjFowasGoBaMWjFowasGoBaMWDBULAJPK5EzEJ+c/AAAAAElFTkSuQmCC","base64")});
-  await expect(page.getByAltText("Sponsor logo preview")).toBeVisible();
-  await page.getByLabel("Start (UTC)").fill("2020-01-01T00:00");
-  await page.getByLabel("End (UTC)").fill("2099-01-01T00:00");
-  await page.getByLabel("Active",{exact:true}).check();
-  await page.getByRole("button",{name:"Save",exact:true}).click();
-  await expect(page.getByText(/Example sponsor · 0 views · 0 clicks/)).toBeVisible();
+  await editor.getByLabel("Description").fill(sponsorDescription);
+  await editor.getByLabel("Optional logo").setInputFiles({name:"sample.png",mimeType:"image/png",buffer:Buffer.from("iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAAKklEQVR4nGPIMrxHU8QwasGoBaMWjFowasGoBaMWjFowasGoBaMWDBULAJPK5EzEJ+c/AAAAAElFTkSuQmCC","base64")});
+  await expect(editor.getByAltText("Sponsor logo preview")).toBeVisible();
+  await editor.getByLabel("Publishing").selectOption("now");
+  await editor.getByLabel("Homepage slot").selectOption("1");
+  await editor.getByRole("button",{name:"Publish now",exact:true}).click();
+  await expect(page.getByText("Change saved.",{exact:true})).toBeVisible();
+  await expect(page.locator("summary").filter({hasText:"Example sponsor"})).toBeVisible();
   await page.goto("/");
   const sponsor = page.getByRole("complementary",{name:"Sponsored placements"});
   await expect(sponsor.locator(".ad-tile")).toHaveCount(3);
@@ -253,7 +258,8 @@ test("owner credential gate, catalog changes, sponsor campaign and aggregates",a
   expect(click.headers().location).toBe("https://example.com/verified-test");
   await expect.poll(async () => {
     const state = await (await page.request.get("/api/owner")).json();
-    return [state.sponsors[0].impressions,state.sponsors[0].clicks];
+    const published=state.sponsors.find((ad:{name:string})=>ad.name==="Example sponsor");
+    return [published?.impressions,published?.clicks];
   }).toEqual(["1","1"]);
 });
 
@@ -262,8 +268,7 @@ test("workspace fits representative mobile, tablet and desktop sizes",async ({pa
     await page.setViewportSize({width,height:900});
     await page.goto("/");
     const quickActions = page.getByRole("heading",{name:"Quick actions"});
-    if (width <= 640) await expect(quickActions).toBeHidden();
-    else await expect(quickActions).toBeVisible();
+    await expect(quickActions).toBeVisible();
     if([390,1440].includes(width))await page.screenshot({path:"test-results/home-"+width+".png"});
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   }

@@ -99,7 +99,7 @@ test("shared cooldown suppresses the prompt and malformed storage fails quiet",a
   await page.evaluate(key=>localStorage.setItem(key,"invalid value"),globalKey);
   await advanceTo(page,reserved+halfHour);
   await expect(panel(page)).not.toBeVisible();
-  await expect(page.getByRole("banner").getByRole("button",{name:"Buy me a coffee"})).toBeVisible();
+  await expect(page.getByRole("contentinfo").getByRole("button",{name:"Buy me a coffee"})).toBeVisible();
 });
 
 test("the automatic phone prompt stays link-only and makes no provider request",async({page})=>{

@@ -11,7 +11,7 @@ test("category navigation shares the order across desktop, mobile, Home and All 
     await expect(page.locator("html")).toHaveAttribute("data-large",/^[01]$/);
     const browse=page.getByRole("region",{name:"Browse by category",exact:true});
     await expect(browse).toBeVisible();
-    const browseOrder=await browse.locator(".category-grid a").evaluateAll(links=>links.map(link=>link.getAttribute("href")));
+    const browseOrder=await browse.locator('.category-grid a[href^="/categories/"]').evaluateAll(links=>links.map(link=>link.getAttribute("href")));
     expect(browseOrder).toEqual(order.map(id=>"/categories/"+id));
     if(width===390)await page.getByRole("button",{name:"Open navigation"}).click();
     const nav=page.getByRole("navigation",{name:width===390?"Mobile navigation":"Primary navigation"});

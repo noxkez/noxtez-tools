@@ -1,3 +1,4 @@
+import {sourceFileTypes} from "../file-format-spec";
 import type {CategoryId,Definition} from "../catalog";
 type Studio="colors"|"photo"|"pdf"|"organize"|"files"|"media"|"advanced"|"code"|"life"|"games";
 const entries:[CategoryId,Studio,string,string,string,string][]=[
@@ -56,7 +57,7 @@ const entries:[CategoryId,Studio,string,string,string,string][]=[
   ["design","colors","shadow-designer","Box Shadow Designer","Adjust shadow position, spread, opacity and blur on a live example.","CSS"],
   ["design","colors","radius-designer","Border Radius Designer","Round each corner independently on a resizable preview.","CSS"],
   ["design","colors","contrast-studio","Text Contrast Preview","Preview foreground and background colors at different type sizes and measure contrast.","Contrast ratio"],
-  ["image","photo","photo-editor","Photo Editor","Adjust exposure, contrast, saturation, hue and warmth together with a live preview.","PNG"],
+  ["image","photo","photo-editor","Photo Editor","Adjust colors, crop, rotate, flip, add text and compare the result with the original.","PNG / JPEG / WebP"],
   ["image","photo","image-colors","Image Color Picker","Select a pixel from an uploaded image or copy one of its most frequent colors.","HEX colors"],
   ["image","photo","image-crop","Crop Image","Frame a photo with adjustable edges or a square or widescreen preset.","PNG"],
   ["image","photo","image-flip","Mirror Image","Flip a picture horizontally, vertically or along both axes.","PNG"],
@@ -107,18 +108,18 @@ const hints:Record<Studio,string>={
   games:"Use the controls to play locally.",life:"Adjust the fields to personalize your result.",code:"Paste your source and run the tool.",advanced:"Open an unencrypted PDF and download your edited copy.",
   colors:"Move the controls to update the sample instantly. Copy the output when ready.",
   photo:"Choose a JPEG, PNG or WebP file and adjust the preview. Files stay in this tab.",
-  pdf:"Select an unencrypted PDF of up to 25 MB and 80 pages. Review the preview before saving.",
+  pdf:"Select an unencrypted PDF of up to 80 pages. Review the preview before saving.",
   organize:"Use the controls below to get started. No account is required.",
   files:"Review the local preview before downloading. PDF text uses the standard Latin font.",
-  media:"Choose a file supported by this browser, up to 25 MB. Audio clips are limited to ten minutes."
+  media:"Choose a file supported by this browser, with a playable codec. Audio clips are limited to 25 MB and ten minutes."
 };
 export const studioTools:Definition[]=entries.map(([category,studio,id,title,description,output])=>{
-  const formats:Definition["formats"]=studio==="photo"?["PNG","JPEG","WebP"]:(studio==="pdf"||studio==="advanced")?["PDF"]:id.startsWith("csv-")||id==="chart-studio"?["CSV"]:id==="text-to-pdf"?["TEXT"]:id==="html-format"?["HTML"]:id==="zip-extract"?["ZIP"]:studio==="media"?[id==="video-frame"?"VIDEO":"AUDIO"]:undefined;
+  const formats:Definition["formats"]=studio==="photo"?["PNG","JPEG","WebP"]:(studio==="pdf"||studio==="advanced")?["PDF"]:id.startsWith("csv-")||id==="chart-studio"?["CSV"]:id==="text-to-pdf"?["TEXT"]:id==="html-format"?["HTML"]:id==="json-types"?["JSON"]:sourceFileTypes.has(id)?["TEXT"]:id==="zip-extract"?["ZIP"]:studio==="media"?[id==="video-frame"?"VIDEO":"AUDIO"]:undefined;
   const batchCsv=id==="csv-split"||id==="csv-append";
   const append=id==="csv-append";
   const aliases=id==="csv-split"?" split chunk partition batch group divide separate":append?" append stack concatenate combine merge union bulk":"";
   return {id,studio,title,category,description,formats,output,keywords:(id+" "+title+" "+description+aliases+(id==="invoice-maker"?" customer account number invoice PO tax ID SKU HSN SAC due payment terms printable PDF":"")).toLowerCase(),
     input:formats||studio==="media"||id.startsWith("zip-")?"file":undefined,
     guide:description+" "+(batchCsv?(append?"Select 2–12 UTF-8 files, choose how to handle different headers, then download the result. The total input limit is 8 MB.":"Select a UTF-8 CSV, choose rows per file or a grouping column, then download parts individually or as a ZIP.")+" Your files stay in this tab.":id==="invoice-maker"?"Enter invoice details and item quantities, discount and tax percentages, then review and download a printable local PDF. Rates are supplied manually. Nothing is sent.":hints[studio]),
-    maxInputBytes:batchCsv?4_000_000:id==="html-format"?100_000:undefined,maxInputBatchBytes:append?8_000_000:undefined,multiple:append||id==="zip-create",maxFiles:append?12:id==="zip-create"?40:1};
+    maxInputBytes:batchCsv?4_000_000:studio==="code"?100_000:undefined,maxInputBatchBytes:append?8_000_000:undefined,multiple:append||id==="zip-create",maxFiles:append?12:id==="zip-create"?40:1};
 });

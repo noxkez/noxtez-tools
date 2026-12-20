@@ -40,7 +40,10 @@ test("distinguishes HTML code, malformed examples, unknown formats, limits and e
   assert.equal((await inspectFile(file("bad.json","{invalid}"))).issue,"invalid");
   assert.equal((await inspectFile(file("none.abcd","this type isn't listed"))).issue,"unsupported");
   assert.equal((await inspectFile(file("empty.csv",""))).issue,"empty");
-  assert.equal((await inspectFile(file("large.csv",new Uint8Array(MAX_FILE_BYTES+1)))).issue,"oversize");
+  const big=new Uint8Array(MAX_FILE_BYTES+1);
+  assert.equal((await inspectFile(file("large.csv",big))).issue,"encoding");
+  big.set(new TextEncoder().encode("%PDF-1.7\n"));
+  assert.equal((await inspectFile(file("large.pdf",big))).format,"PDF");
   assert.match((await inspectFile(file("excel-utf16.csv",new Uint8Array([0xff,0xfe,0x61,0])))).label,/UTF-16.*UTF-8/);
 });
 test("routes MP3, FLAC, typed or untyped WebM audio, AAC and branded QuickTime without trusting an extension alone",async()=>{

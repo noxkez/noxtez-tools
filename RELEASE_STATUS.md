@@ -2,6 +2,21 @@
 
 [Local app](http://127.0.0.1:3000) · [Complete inventory](TOOL_INVENTORY.md) · [Requests 959–1007](REQUESTED_TOOLS.md) · [Owner access](http://127.0.0.1:3000/owner)
 
+## Version 2 local validation
+
+The [current inventory](TOOL_INVENTORY.md) contains 1,029 tools in 17 categories. The owner can hide individual entries and categories. The local production check used the full catalog.
+
+| Check | Coverage |
+| --- | --- |
+| Tool pages | 1,029 successful local HTTP responses with matching titles and workspaces |
+| Batch processing | 885 tools returned a nonempty result for their batch example |
+| Automated code tests | 219 passed, including execution, format validation and database tests |
+| Browser checks | Local PDF edits, photo, collage and WebM exports, mobile sponsorship order, Home navigation and Tez in Edge. Layout checks from 320 to 1,920 CSS pixels wide. |
+
+The page check verifies routing and rendering. The batch check uses sample data and verifies that a result was produced. Neither establishes accuracy for every possible input. Device memory, codecs, file size, and individual format limits still apply. Owner and community tests use an isolated database and test authentication. Live provider credentials, hosted infrastructure and production traffic were outside this check.
+
+## Earlier 1,000-tool release
+
 | Measure | Tools |
 | --- | ---: |
 | Initial roadmap target | 900+ |

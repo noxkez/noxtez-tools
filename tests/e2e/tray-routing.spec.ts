@@ -46,7 +46,7 @@ test("HTML drop recommends an HTML tool, not only ZIP Creator",async({page})=>{
   await expect(page).toHaveURL(/\/tools\/html-format$/);
   await expect(page.locator(".visual-studio textarea").first()).toHaveValue(/Background/);
   await page.getByRole("button",{name:"Run tool",exact:true}).click();
-  await expect(page.locator(".visual-studio pre")).toContainText("Background");
+  await expect(page.locator(".visual-studio pre.answer")).toContainText("Background");
   expect(await page.evaluate(()=>Reflect.get(window,"__noxtezFixtureRan"))).toBeUndefined();
 });
 

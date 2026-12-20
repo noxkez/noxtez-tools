@@ -4,10 +4,10 @@ This file lists each registered tool once. The public directory filters entries 
 
 | Category | Tools |
 | --- | ---: |
-| PDF & Documents | 28 |
-| Images & Design | 20 |
+| PDF & Documents | 29 |
+| Images & Design | 21 |
 | Design & Colors | 6 |
-| Audio & Video | 16 |
+| Audio & Video | 17 |
 | Developer & Code | 49 |
 | Data & Spreadsheets | 66 |
 | Text & Writing | 30 |
@@ -21,7 +21,7 @@ This file lists each registered tool once. The public directory filters entries 
 | Statistics | 115 |
 | Maps & GeoJSON | 89 |
 | Barcodes | 100 |
-| **Total** | **1026** |
+| **Total** | **1029** |
 
 ## PDF & Documents
 
@@ -30,6 +30,7 @@ This file lists each registered tool once. The public directory filters entries 
 | Add Image to PDF | `/tools/pdf-logo` |
 | Add PDF Page Numbers | `/tools/pdf-number` |
 | Compress PDF | `/tools/pdf-compress` |
+| Create Blank PDF | `/tools/pdf-create` |
 | Delete PDF Pages | `/tools/pdf-delete` |
 | Edit PDF Properties | `/tools/pdf-metadata` |
 | Grayscale PDF | `/tools/pdf-grayscale` |
@@ -74,6 +75,7 @@ This file lists each registered tool once. The public directory filters entries 
 | Meme Maker | `/tools/meme-maker` |
 | Mirror Image | `/tools/image-flip` |
 | Photo Border Maker | `/tools/image-border` |
+| Photo Collage Maker | `/tools/image-collage` |
 | Photo Editor | `/tools/photo-editor` |
 | Pixelate Image | `/tools/photo-pixelate` |
 | Remove Image Metadata | `/tools/strip-metadata` |
@@ -109,6 +111,7 @@ This file lists each registered tool once. The public directory filters entries 
 | Video Clipper | `/tools/video-clip` |
 | Video Compressor | `/tools/video-compress` |
 | Video Contact Sheet | `/tools/video-contact-sheet` |
+| Video Editor | `/tools/video-editor` |
 | Video Frame Capture | `/tools/video-frame` |
 | Video Metadata Viewer | `/tools/video-metadata` |
 | Video Thumbnail Extractor | `/tools/video-thumbnails` |
