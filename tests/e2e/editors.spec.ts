@@ -1,7 +1,6 @@
 import { expect, test, type Page, type Locator } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { PDFDocument } from "pdf-lib";
-import { withWebmDuration } from "../../src/engine/video-clip";
 
 const btn = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true });
@@ -118,65 +117,16 @@ test("photo preview and exported pixels follow rotation, caption and collage lay
     1800, 3200,
   ]);
 });
-test("video editor trims and rotates a local recording and exports playable WebM and available MP4", async ({
+test("video editor trims and rotates a local file and exports playable WebM and available MP4", async ({
   page,
 }) => {
   await open(page, "video-editor");
-  await page.locator("h1").click();
-  const bytes = await page.evaluate(async () => {
-    const canvas = document.createElement("canvas");
-    canvas.width = 128;
-    canvas.height = 72;
-    const ctx = canvas.getContext("2d")!;
-    const stream = canvas.captureStream(25);
-    const audio = new AudioContext();
-    await audio.resume();
-    const destination = audio.createMediaStreamDestination();
-    const tone = audio.createOscillator(),
-      gain = audio.createGain();
-    tone.frequency.value = 440;
-    gain.gain.value = 0.18;
-    tone.connect(gain).connect(destination);
-    tone.start();
-    stream.addTrack(destination.stream.getAudioTracks()[0]);
-    const recorder = new MediaRecorder(stream, {
-      mimeType: "video/webm;codecs=vp8,opus",
-    });
-    const parts: Blob[] = [];
-    recorder.ondataavailable = (event) => parts.push(event.data);
-    const stopped = new Promise((resolve) => {
-      recorder.onstop = resolve;
-    });
-    const started = performance.now();
-    function paint() {
-      const t = performance.now() - started;
-      ctx.fillStyle = t < 600 ? "#ff0000" : t < 1800 ? "#00cc00" : "#0000ff";
-      ctx.fillRect(0, 0, 128, 72);
-    }
-    paint();
-    recorder.start();
-    const tick = setInterval(paint, 30);
-    await new Promise((resolve) => setTimeout(resolve, 2300));
-    clearInterval(tick);
-    recorder.stop();
-    await stopped;
-    stream.getTracks().forEach((track) => track.stop());
-    await audio.close();
-    return Array.from(new Uint8Array(await new Blob(parts).arrayBuffer()));
-  });
-  const input = await withWebmDuration(
-    new Blob([new Uint8Array(bytes)], { type: "video/webm" }),
-    2300,
-  );
-
-  await page.getByLabel("Open local file").setInputFiles({
-    name: "clip.webm",
-    mimeType: "video/webm",
-    buffer: Buffer.from(await input.arrayBuffer()),
-  });
+  // Fixed 128 × 72 VP8 clip with three colors over 1.6 seconds. Recording
+  // the test input during playback can omit the first frames under load.
+  await page.getByLabel("Open local file").setInputFiles("tests/fixtures/video-inspection/color-bars.webm");
   await expect(btn(page, "Export WebM")).toBeEnabled();
-  await page.getByLabel("Start (s)").fill("0.4");
-  await page.getByLabel("End (s)").fill("1.8");
+  await page.getByLabel("Start (s)").fill("0.1");
+  await page.getByLabel("End (s)").fill("1.5");
   await btn(page, "Crop").click();
   await btn(page, "Rotate 90°").click();
   await btn(page, "Export WebM").click();
