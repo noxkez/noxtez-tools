@@ -57,7 +57,7 @@ const entries:[CategoryId,Studio,string,string,string,string][]=[
   ["design","colors","shadow-designer","Box Shadow Designer","Adjust shadow position, spread, opacity and blur on a live example.","CSS"],
   ["design","colors","radius-designer","Border Radius Designer","Round each corner independently on a resizable preview.","CSS"],
   ["design","colors","contrast-studio","Text Contrast Preview","Preview foreground and background colors at different type sizes and measure contrast.","Contrast ratio"],
-  ["image","photo","photo-editor","Photo Editor","Adjust colors, crop, rotate, flip, add text and compare the result with the original.","PNG / JPEG / WebP"],
+  ["image","photo","photo-editor","Photo Editor","Adjust colors, crop, rotate, flip, add text and compare the result with the original.","PNG / JPEG / WebP / BMP"],
   ["image","photo","image-colors","Image Color Picker","Select a pixel from an uploaded image or copy one of its most frequent colors.","HEX colors"],
   ["image","photo","image-crop","Crop Image","Frame a photo with adjustable edges or a square or widescreen preset.","PNG"],
   ["image","photo","image-flip","Mirror Image","Flip a picture horizontally, vertically or along both axes.","PNG"],
@@ -101,20 +101,20 @@ const entries:[CategoryId,Studio,string,string,string,string][]=[
   ["media","media","audio-reverse","Reverse Audio","Play a sound backwards and export the reversed track.","WAV / AIFF"],
   ["media","media","audio-mono","Stereo to Mono","Combine audio channels into one track.","WAV / AIFF"],
   ["media","media","audio-speed","Change Audio Speed","Speed up or slow down a recording with corresponding pitch changes.","WAV / AIFF"],
-  ["media","media","video-frame","Video Frame Capture","Scrub through a local video and capture a still at the current time.","PNG / JPEG / WebP"],
+  ["media","media","video-frame","Video Frame Capture","Scrub through a local video and capture a still at the current time.","PNG / JPEG / WebP / BMP"],
   ["media","media","audio-fade","Audio Fade Editor","Apply a gradual fade in and fade out with adjustable timing.","WAV / AIFF"],
 ];
 const hints:Record<Studio,string>={
   games:"Use the controls to play locally.",life:"Adjust the fields to personalize your result.",code:"Paste your source and run the tool.",advanced:"Open an unencrypted PDF and download your edited copy.",
   colors:"Move the controls to update the sample instantly. Copy the output when ready.",
-  photo:"Choose a JPEG, PNG or WebP file and adjust the preview. Files stay in this tab.",
+  photo:"Choose a JPEG, PNG, BMP, GIF (first frame) or WebP file and adjust the preview. Files stay in this tab.",
   pdf:"Select an unencrypted PDF of up to 80 pages. Review the preview before saving.",
   organize:"Use the controls below to get started. No account is required.",
   files:"Review the local preview before downloading. PDF text uses the standard Latin font.",
   media:"Choose a file supported by this browser, with a playable codec. Use up to ten minutes of mono or stereo audio. Export WAV or AIFF."
 };
 export const studioTools:Definition[]=entries.map(([category,studio,id,title,description,output])=>{
-  const formats:Definition["formats"]=studio==="photo"?["PNG","JPEG","WebP"]:(studio==="pdf"||studio==="advanced")?["PDF"]:id.startsWith("csv-")||id==="chart-studio"?["CSV"]:id==="text-to-pdf"?["TEXT"]:id==="html-format"?["HTML"]:id==="json-types"?["JSON"]:sourceFileTypes.has(id)?["TEXT"]:id==="zip-extract"?["ZIP"]:studio==="media"?[id==="video-frame"?"VIDEO":"AUDIO"]:undefined;
+  const formats:Definition["formats"]=studio==="photo"?["PNG","JPEG","WebP","BMP","GIF"]:(studio==="pdf"||studio==="advanced")?["PDF"]:id.startsWith("csv-")||id==="chart-studio"?["CSV"]:id==="text-to-pdf"?["TEXT"]:id==="html-format"?["HTML"]:id==="json-types"?["JSON"]:sourceFileTypes.has(id)?["TEXT"]:id==="zip-extract"?["ZIP"]:studio==="media"?[id==="video-frame"?"VIDEO":"AUDIO"]:undefined;
   const batchCsv=id==="csv-split"||id==="csv-append";
   const append=id==="csv-append";
   const aliases=id==="csv-split"?" split chunk partition batch group divide separate":append?" append stack concatenate combine merge union bulk":"";

@@ -6,17 +6,17 @@ import {inspectFile, supportsInspectedFile, toolFileFormatSpec} from "../src/lib
 test("picker spells out actual catalog file formats without granting arbitrary inputs", () => {
   const raster = toolFileFormatSpec(getTool("image-resize")!);
   assert.match(raster.label, /JPEG \(JPG\)/);
-  assert.deepEqual(raster.accept?.split(",").sort(), [".jpeg", ".jpg", ".png", ".webp"]);
+  assert.deepEqual(raster.accept?.split(",").sort(), [".bmp", ".gif", ".jpeg", ".jpg", ".png", ".webp"]);
   assert.equal(raster.browserDependent, false);
   assert.equal(toolFileFormatSpec(getTool("pdf-merge")!).accept, ".pdf");
-  assert.equal(toolFileFormatSpec(getTool("xlsx-to-csv")!).accept, ".xlsx");
-  assert.equal(toolFileFormatSpec(getTool("docx-text-extractor")!).accept, ".docx");
+  assert.equal(toolFileFormatSpec(getTool("xlsx-to-csv")!).accept, ".xlsx,.ods");
+  assert.equal(toolFileFormatSpec(getTool("docx-text-extractor")!).accept, ".docx,.odt");
   assert.equal(toolFileFormatSpec(getTool("checksum")!).accept, undefined);
   assert.equal(toolFileFormatSpec(getTool("percentage")!).label, "Options");
 });
 
 test("picker format labels and validation agree on comma-only and regional CSV support", async () => {
-  const commaOnly = getTool("csv-studio")!;
+  const commaOnly = getTool("csv-reshape")!;
   const regional = getTool("csv-append")!;
   assert.equal(toolFileFormatSpec(commaOnly).accept, ".csv");
   assert.equal(toolFileFormatSpec(regional).accept, ".csv,.tsv,.psv");

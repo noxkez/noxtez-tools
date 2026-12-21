@@ -3,8 +3,8 @@ import {parseDelimitedRows,type CsvDelimiter} from "../engine/csv";
 import {regionalCsvTools,sourceFileTypes} from "./file-format-spec";
 export {toolFileFormatSpec} from "./file-format-spec";
 
-export const MAX_FILE_BYTES = 25_000_000;
-export const MAX_BATCH_BYTES = 70_000_000;
+import { MAX_BATCH_BYTES } from "./file-limits";
+export { MAX_FILE_BYTES, MAX_BATCH_BYTES } from "./file-limits";
 export type FileInspection = {
   format: Format | null;
   label: string;
@@ -14,7 +14,7 @@ export type FileInspection = {
 };
 const found = (format:Format,label:string=format):FileInspection => ({format,label});
 const failed = (issue:NonNullable<FileInspection["issue"]>,label:string):FileInspection => ({format:null,issue,label});
-const extensions:Record<string,string> = {pdf:"PDF",png:"PNG",jpg:"JPEG",jpeg:"JPEG",webp:"WebP",xlsx:"Excel workbook (XLSX)",xls:"Excel workbook (XLS)",docx:"Word document (DOCX)",doc:"Word document (DOC)",zip:"ZIP",csv:"CSV",tsv:"TSV",psv:"Pipe-delimited text",html:"HTML",htm:"HTML",json:"JSON",srt:"SubRip captions",vtt:"WebVTT captions"};
+const extensions:Record<string,string> = {pdf:"PDF",png:"PNG",jpg:"JPEG",jpeg:"JPEG",webp:"WebP",gif:"GIF",bmp:"BMP",ods:"ODS",odt:"ODT",xlsx:"Excel workbook (XLSX)",xls:"Excel workbook (XLS)",docx:"Word document (DOCX)",doc:"Word document (DOC)",zip:"ZIP",csv:"CSV",tsv:"TSV",psv:"Pipe-delimited text",html:"HTML",htm:"HTML",json:"JSON",srt:"SubRip captions",vtt:"WebVTT captions"};
 const codeExtensions=new Set([...sourceFileTypes.values()].flat());
 const textExtension = new Set([...codeExtensions,"txt","md","log","jsonl","yaml","yml"]);
 async function inspectZip(file:File):Promise<FileInspection> {
@@ -48,7 +48,19 @@ async function inspectZip(file:File):Promise<FileInspection> {
       if(names.has("word/vbaProject.bin")||/\.docm$/i.test(file.name))return failed("unsupported","Macro-enabled Word documents are not supported");
       return found("DOCX","Word document (DOCX)");
     }
-    if(/\.(xlsx|docx)$/i.test(file.name))return failed("invalid","Office document contents could not be found");
+    if(names.has("mimetype")&&names.has("content.xml")&&names.has("META-INF/manifest.xml")){
+      const first=new DataView(await file.slice(0,128).arrayBuffer());
+      if(first.byteLength>=38&&first.getUint32(0,true)===0x04034b50&&first.getUint16(8,true)===0&&first.getUint16(26,true)===8){
+        const offset=38+first.getUint16(28,true);
+        const size=first.getUint32(18,true);
+        if(offset+size<=first.byteLength&&decoder.decode(new Uint8Array(first.buffer,30,8))==="mimetype"){
+          const format=decoder.decode(new Uint8Array(first.buffer,offset,size));
+          if(format==="application/vnd.oasis.opendocument.spreadsheet")return found("ODS","OpenDocument spreadsheet (ODS)");
+          if(format==="application/vnd.oasis.opendocument.text")return found("ODT","OpenDocument text (ODT)");
+        }
+      }
+    }
+    if(/\.(xlsx|docx|odt|ods)$/i.test(file.name))return failed("invalid","Office document contents could not be found");
     return found("ZIP","ZIP archive");
   }
   return failed("invalid","Invalid or incomplete ZIP file");
@@ -99,6 +111,8 @@ export async function inspectFile(file: File): Promise<FileInspection> {
     if(pdfHeader)return {...found("PDF"),pdfVersion:pdfHeader[1]};
     const rough=new TextDecoder().decode(prefix);
     if(starts(0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a))return found("PNG");
+    if(prefix.length>=13&&/^GIF8[79]a$/.test(ascii(0,6)))return found("GIF","GIF (first frame)");
+    if(prefix.length>=54&&ascii(0,2)==="BM"&&new DataView(prefix.buffer).getUint32(14,true)>=40)return found("BMP");
     if(starts(0xff,0xd8,0xff))return found("JPEG");
     if(ascii(0,4)==="RIFF"&&ascii(8,12)==="WEBP")return found("WebP");
     if(starts(0x50,0x4b,0x03,0x04)||starts(0x50,0x4b,0x05,0x06))return await inspectZip(file);
@@ -127,7 +141,7 @@ export async function inspectFile(file: File): Promise<FileInspection> {
       const hasVideo = rough.includes("V_VP8") || rough.includes("V_VP9") || rough.includes("V_AV1");
       return !hasVideo&&(mime.startsWith("audio/")||extension==="weba")?found("AUDIO","WebM audio"):found("VIDEO","WebM video");
     }
-    if(["pdf","png","jpg","jpeg","webp","xlsx","docx","zip"].includes(extension))
+    if(["pdf","png","jpg","jpeg","webp","bmp","gif","ods","odt","xlsx","docx","zip"].includes(extension))
       return failed("invalid","Does not match a valid "+extensions[extension]+" file");
     if(["xls","doc","xlsm","docm"].includes(extension))
       return failed("unsupported","This Office format is not supported. Save as XLSX or DOCX.");

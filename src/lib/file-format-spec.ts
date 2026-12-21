@@ -17,6 +17,10 @@ const formatSpecs = {
   JPEG: {label:"JPEG (JPG)", accept:".jpg,.jpeg"},
   PNG: {label:"PNG", accept:".png"},
   WebP: {label:"WebP", accept:".webp"},
+  GIF: {label:"GIF (first frame)", accept:".gif"},
+  BMP: {label:"BMP", accept:".bmp"},
+  ODS: {label:"OpenDocument spreadsheet (ODS)", accept:".ods"},
+  ODT: {label:"OpenDocument text (ODT)", accept:".odt"},
   JSON: {label:"JSON", accept:".json"},
   CSV: {label:"CSV (comma-delimited)", accept:".csv"},
   TEXT: {label:"UTF-8 text (TXT, MD, LOG, JSONL, YAML, YML)", accept:".txt,.md,.log,.jsonl,.yaml,.yml"},
@@ -32,7 +36,7 @@ const formatSpecs = {
 
 // This is shared with byte validation: accepting a suffix in the picker does
 // not bypass inspection or make an unsupported delimiter usable.
-export const regionalCsvTools: ReadonlySet<string> = new Set(["csv-append","csv-split","csv-delimiters","sales-analysis","lead-follow-up"]);
+export const regionalCsvTools: ReadonlySet<string> = new Set(["csv-studio","chart-studio","csv-pdf","csv-append","csv-split","csv-delimiters","sales-analysis","lead-follow-up"]);
 const regionalCsv = {label:"CSV (comma or semicolon), TSV, PSV", accept:".csv,.tsv,.psv"};
 
 export function toolFileFormatSpec(tool:Tool): {accept?: string; label: string; browserDependent: boolean} {

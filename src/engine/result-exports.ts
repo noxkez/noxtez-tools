@@ -12,6 +12,9 @@ export const reportFormats = [
   "CSV",
   "TSV",
   "JSON",
+  "JSONL",
+  "ODS",
+  "ODT",
   "XLSX",
   "DOCX",
   "Markdown",
@@ -152,6 +155,84 @@ async function documentFile(title: string, text: string) {
   );
   return new Blob([new Uint8Array(data)], { type: mime });
 }
+// Store the MIME entry first and uncompressed, as required by OpenDocument.
+async function openDocument(
+  format: "ODS" | "ODT",
+  title: string,
+  grid: (string | number)[][],
+  raw: string,
+) {
+  const { zipSync, strToU8 } = await import("fflate");
+  const mime =
+    "application/vnd.oasis.opendocument." +
+    (format === "ODS" ? "spreadsheet" : "text");
+  function content(value: string) {
+    return xml(value.replace(/\r\n?/g, "\n")).replace(/ +|\n|\t/g, (spaces) =>
+      spaces === "\n"
+        ? "<text:line-break/>"
+        : spaces === "\t"
+          ? "<text:tab/>"
+          : spaces.length === 1
+            ? "<text:s/>"
+            : '<text:s text:c="' + spaces.length + '"/>',
+    );
+  }
+  function row(values: (string | number)[]) {
+    const cells = values.map((v) => {
+      const type =
+        typeof v === "number" && Number.isFinite(v)
+          ? 'office:value-type="float" office:value="' + v + '"'
+          : 'office:value-type="string"';
+      return (
+        "<table:table-cell " +
+        type +
+        "><text:p>" +
+        content(String(v)) +
+        "</text:p></table:table-cell>"
+      );
+    });
+    return "<table:table-row>" + cells.join("") + "</table:table-row>";
+  }
+  const body =
+    format === "ODT"
+      ? '<office:text><text:h text:outline-level="1">' +
+        content(title) +
+        "</text:h>" +
+        raw
+          .split(/\r\n?|\n/)
+          .map((line) => "<text:p>" + content(line) + "</text:p>")
+          .join("") +
+        "</office:text>"
+      : '<office:spreadsheet><table:table table:name="Results">' +
+        grid.map(row).join("") +
+        "</table:table></office:spreadsheet>";
+  const header = '<?xml version="1.0" encoding="UTF-8"?>';
+  const ns = "urn:oasis:names:tc:opendocument:xmlns:";
+  const files = zipSync({
+    mimetype: [strToU8(mime), { level: 0 }],
+    "content.xml": strToU8(
+      header +
+        '<office:document-content xmlns:office="' +
+        ns +
+        'office:1.0" xmlns:text="' +
+        ns +
+        'text:1.0" xmlns:table="' +
+        ns +
+        'table:1.0" office:version="1.2"><office:body>' +
+        body +
+        "</office:body></office:document-content>",
+    ),
+    "META-INF/manifest.xml": strToU8(
+      header +
+        '<manifest:manifest xmlns:manifest="' +
+        ns +
+        'manifest:1.0" manifest:version="1.2"><manifest:file-entry manifest:full-path="/" manifest:version="1.2" manifest:media-type="' +
+        mime +
+        '"/><manifest:file-entry manifest:full-path="content.xml" manifest:media-type="text/xml"/></manifest:manifest>',
+    ),
+  });
+  return new Blob([new Uint8Array(files)], { type: mime });
+}
 function textFile(text: string, mime: string) {
   return new Blob([text], { type: mime + ";charset=utf-8" });
 }
@@ -197,6 +278,20 @@ export async function exportReport(report: Report, format: ReportFormat) {
         encodeSpreadsheetData(lines, format === "CSV" ? "," : "\t"),
         format === "CSV" ? "text/csv" : "text/tab-separated-values",
       );
+    case "JSONL": {
+      const records = table?.length
+        ? table
+        : rows?.length
+          ? rows
+          : text!.split(/\r\n?|\n/);
+      return textFile(
+        records.map((value) => JSON.stringify(value)).join("\n") + "\n",
+        "application/x-ndjson",
+      );
+    }
+    case "ODS":
+    case "ODT":
+      return openDocument(format, title, grid, raw);
     case "XLSX":
       return workbook(grid);
     case "Markdown":

@@ -4,7 +4,7 @@ test("phone-sized image tool lists JPEG and processes a JPG without enabling unr
   await page.setViewportSize({width:390,height:850});
   await page.goto("/tools/image-convert");
   const open = page.getByLabel("Open local file", {exact:true});
-  await expect(open).toHaveAttribute("accept", ".png,.jpg,.jpeg,.webp");
+  await expect(open).toHaveAttribute("accept", ".png,.jpg,.jpeg,.webp,.bmp,.gif");
   await expect(page.locator(".tool-drop")).toContainText("JPEG (JPG)");
   const jpg = await page.evaluate(() => {
     const canvas = document.createElement("canvas");

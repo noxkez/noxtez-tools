@@ -1,3 +1,4 @@
+import { bitmapFile } from "./bitmap";
 export const initialLook = {
   values: [100, 100, 100, 0, 0],
   mono: 0,
@@ -89,6 +90,7 @@ export async function exportPicture(
   format: string,
   quality: number,
 ) {
+  if (format === "BMP") return bitmapFile(canvas.getContext("2d")!, canvas.width, canvas.height);
   let source = canvas;
   const mime =
     format === "JPEG"

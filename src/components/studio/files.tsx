@@ -1,10 +1,10 @@
 "use client";
 import {ExportCenter} from "../export-center";
-import {readUtf8File} from "@/lib/files";
+import {inspectFile,readUtf8File} from "@/lib/files";
 import {useEffect,useState,useRef} from "react";
 import InvoiceMaker from "./invoice-maker";
 import CsvFileBatch from "./csv-file-batch";
-import {parseCsv,encodeCsv} from "@/engine/csv";
+import {parseCsv,encodeSpreadsheetData,csvDelimiters,type CsvDelimiter} from "@/engine/csv";
 import {type EditorProps,save,errorText,saveCanvas} from "./common";
 
 function Archive({id,files}:EditorProps){
@@ -48,14 +48,26 @@ function Table({id,files}:EditorProps){
  const [source,setSource]=useState("Month,Orders\nJan,120\nFeb,175\nMar,130\nApr,209");
  const [entry,setEntry]=useState(""),[issue,setIssue]=useState(""),[chart,setChart]=useState("Bar");
  const ref=useRef<HTMLCanvasElement>(null);
+ const [delimiter,selectDelimiter]=useState<CsvDelimiter>(",");
+ const [page,selectPage]=useState(0);
  const visual=id==="chart-studio",toPdf=id==="csv-pdf";
  let headers:string[]=[],data:string[][]=[],problem="";
  try{
-   const parsed=parseCsv(source);headers=parsed.headers;data=parsed.data;
+   const parsed=parseCsv(source,delimiter);headers=parsed.headers;data=parsed.data;
    if(headers.length>50||data.length>2000||data.length*headers.length>20000)throw Error("Use up to 50 columns, 2,000 rows and 20,000 cells.");
    if(visual&&(!data.length||data.length>40||data.some(r=>!r[1]?.trim()||!Number.isFinite(Number(r[1])))))throw Error("Provide up to 40 rows with numeric values in column two.");
  }catch(e){problem=errorText(e);}
- useEffect(()=>{if(files[0])void readUtf8File(files[0]).then(setSource).catch(e=>{setSource("");setIssue(errorText(e));});},[files]);
+ useEffect(()=>{
+   const file=files[0];
+   if(!file)return;
+   let active=true;
+   setIssue("");
+   void Promise.all([readUtf8File(file),inspectFile(file)]).then(([value,info])=>{
+     if(!active)return;
+     selectDelimiter(info.delimiter??",");setSource(value);setEntry("");selectPage(0);
+   }).catch(e=>{if(active){setSource("");setIssue(errorText(e));}});
+   return ()=>{active=false;};
+ },[files]);
  useEffect(()=>{
    if(!visual||!ref.current||problem)return;
    const ctx=ref.current.getContext("2d")!;ctx.fillStyle="#faf7ed";ctx.fillRect(0,0,1200,700);
@@ -72,8 +84,10 @@ function Table({id,files}:EditorProps){
    });
    if(chart==="Line")ctx.stroke();ctx.textAlign="left";
  },[source,chart,visual,problem]);
- function rowUpdate(rows:string[][]){setSource([headers,...rows].map(row=>row.map(v=>'"'+v.replaceAll('"','""')+'"').join(",")).join("\n"));}
+ function rowUpdate(rows:string[][]){setSource([headers,...rows].map(row=>row.map(v=>'"'+v.replaceAll('"','""')+'"').join(delimiter)).join("\n"));}
  const view=data.map((r,i)=>({r,i})).filter(({r})=>r.join(" ").toLowerCase().includes(entry.toLowerCase()));
+ const pages=Math.max(1,Math.ceil(view.length/100));
+ const start=Math.min(page,pages-1)*100;
  async function print(){
   try{
    const {jsPDF}=await import("jspdf"),{autoTable}=await import("jspdf-autotable");const pdf=new jsPDF({orientation:"landscape"});
@@ -81,14 +95,22 @@ function Table({id,files}:EditorProps){
   }catch(e){setIssue(errorText(e));}
  }
  return <div className="studio-stack">
-   <label className="field">CSV with header row<textarea maxLength={1000000} rows={5} value={source} onChange={e=>setSource(e.target.value)}/></label>
+   <label className="field">Input separator<select value={delimiter} onChange={e=>{selectDelimiter(e.target.value as CsvDelimiter);selectPage(0);}}>
+    {Object.entries(csvDelimiters).map(([name,value])=><option key={name} value={value}>{name[0].toUpperCase()+name.slice(1)}</option>)}
+   </select></label>
+   <label className="field">CSV with header row<textarea maxLength={1000000} rows={5} value={source} onChange={e=>{setSource(e.target.value);setIssue("");selectPage(0);}}/></label>
    {issue||problem?<p role="alert">{issue||problem}</p>:visual?<><div className="visual-row">{["Bar","Line"].map(mode=><button key={mode} className="button button-outline" aria-pressed={chart===mode} onClick={()=>setChart(mode)}>{mode}</button>)}</div>
    <canvas ref={ref} width={1200} height={700} aria-label="Chart preview" className="chart-preview"/><button className="button button-primary" onClick={()=>saveCanvas(ref.current!,"chart.png")}>Save chart</button><ExportCenter id={id} title="Chart" canvas={()=>ref.current}/></>:<>
-    {!toPdf&&<div className="visual-row"><label className="field grow">Filter rows<input value={entry} onChange={e=>setEntry(e.target.value)}/></label><button className="button button-outline" onClick={()=>rowUpdate([...data,headers.map(()=>"")])}>Add row</button></div>}
+    {!toPdf&&<div className="visual-row"><label className="field grow">Filter rows<input value={entry} onChange={e=>{setEntry(e.target.value);selectPage(0);}}/></label><button className="button button-outline" disabled={data.length>=2000||(data.length+1)*headers.length>20000} onClick={()=>{setEntry("");selectPage(Math.floor(data.length/100));rowUpdate([...data,headers.map(()=>"")]);}}>Add row</button></div>}
     <div className="sheet-scroll"><table><thead><tr>{headers.map((h,i)=><th key={i}><button onClick={()=>rowUpdate([...data].sort((a,b)=>a[i].localeCompare(b[i],undefined,{numeric:true})))}>{h} · sort</button></th>)}</tr></thead>
-    <tbody>{view.slice(0,100).map(({r,i})=><tr key={i}>{r.map((v,j)=><td key={j}>{toPdf?v:<input aria-label={headers[j]+" row "+(i+1)} value={v} onChange={e=>{data[i][j]=e.target.value;rowUpdate(data);}}/>}</td>)}{!toPdf&&<td><button onClick={()=>rowUpdate(data.filter((_,k)=>k!==i))}>Remove</button></td>}</tr>)}</tbody></table></div>
-    <small>Showing {Math.min(view.length,100)} of {view.length} matching rows. All matches are exported.</small>
-    <button className="button button-primary" onClick={()=>toPdf?void print():save("table.csv",encodeCsv([headers,...view.map(x=>x.r)]))}>{toPdf?"Download PDF":"Download CSV"}</button>
+    <tbody>{view.slice(start,start+100).map(({r,i})=><tr key={i}>{r.map((v,j)=><td key={j}>{toPdf?v:<input aria-label={headers[j]+" row "+(i+1)} value={v} onChange={e=>{data[i][j]=e.target.value;rowUpdate(data);}}/>}</td>)}{!toPdf&&<td><button onClick={()=>rowUpdate(data.filter((_,k)=>k!==i))}>Remove</button></td>}</tr>)}</tbody></table></div>
+    {pages>1&&<div className="visual-row">
+      <button className="button button-outline" disabled={start===0} onClick={()=>selectPage(start/100-1)}>Previous page</button>
+      <span>Page {start/100+1} of {pages}</span>
+      <button className="button button-outline" disabled={start+100>=view.length} onClick={()=>selectPage(start/100+1)}>Next page</button>
+    </div>}
+    <small>Showing {view.length?start+1:0}–{Math.min(view.length,start+100)} of {view.length} matching rows. All matches are exported.</small>
+    <button className="button button-primary" onClick={()=>toPdf?void print():save("table.csv",encodeSpreadsheetData([headers,...view.map(x=>x.r)]))}>{toPdf?"Download PDF":"Download CSV"}</button>
     <ExportCenter id={id} title="Table" table={[headers,...view.map(x=>x.r)]}/>
    </>}
  </div>;

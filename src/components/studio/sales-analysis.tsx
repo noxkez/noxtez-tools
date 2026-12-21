@@ -1,5 +1,6 @@
 "use client";
 import {useEffect,useState} from "react";
+import {odsBook} from "@/engine/open-document";
 import {xlsxBook} from "@/engine/office";
 import {csvSalesTable,compareSales,dateLabel,MAX_SALES_BYTES,parseSalesDate,salesEntries,salesMoney,salesReportCsv,salesTable,suggestSalesMapping,type DateFormat,type SalesMapping,type SalesTable} from "@/engine/sales-analysis";
 import {inspectFile,readUtf8File} from "@/lib/files";
@@ -84,12 +85,12 @@ export default function SalesAnalysis({files}:EditorProps){
       try {
         if(file.size>MAX_SALES_BYTES)throw Error("Use an export of 8 MB or less.");
         const inspected=await inspectFile(file);
-        if(inspected.format==="XLSX"){
-          const workbook=await xlsxBook(await file.arrayBuffer());
+        if(inspected.format==="XLSX"||inspected.format==="ODS"){
+          const workbook=await (inspected.format==="ODS"?odsBook:xlsxBook)(await file.arrayBuffer());
           if(active){setBook(workbook);if(!workbook.length)throw Error("No readable worksheets were found.");}
           return;
         }
-        if(inspected.format!=="CSV")throw Error("Choose a CSV or XLSX export.");
+        if(inspected.format!=="CSV")throw Error("Choose a CSV, ODS or XLSX export.");
         if(!inspected.delimiter)throw Error("The CSV delimiter could not be detected. Open it in CSV Delimiter Converter first.");
         const parsed=csvSalesTable(await readUtf8File(file),inspected.delimiter);
         if(active)open(parsed);

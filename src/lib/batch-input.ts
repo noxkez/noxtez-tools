@@ -3,7 +3,7 @@ import { csvDelimiters, parseDelimitedRows } from "@/engine/csv";
 
 export const maxBatchRows = 200;
 export const maxBatchInput = 1_000_000;
-export type BatchFormat = keyof typeof csvDelimiters | "json";
+export type BatchFormat = keyof typeof csvDelimiters | "json" | "jsonl";
 export interface BatchInput {
   source: string;
   format: BatchFormat;
@@ -80,15 +80,8 @@ export function batchRows(tool: Tool, { source, format, header }: BatchInput) {
       ),
     );
   }
-  if (format === "json") {
-    let items: unknown;
-    try {
-      items = JSON.parse(source);
-    } catch {
-      throw Error("Check your JSON. Use an array of objects or arrays.");
-    }
-    if (!Array.isArray(items)) throw Error("Provide a JSON array.");
-    for (const item of items) {
+  if (format === "json" || format === "jsonl") {
+    function addItem(item: unknown) {
       if (Array.isArray(item))
         append(
           columns.slice(0, item.length).map((c) => c.key),
@@ -97,6 +90,31 @@ export function batchRows(tool: Tool, { source, format, header }: BatchInput) {
       else if (item && typeof item === "object")
         append(mapKeys(Object.keys(item)), Object.values(item));
       else append([columns[0].key], [item]);
+    }
+    if (format === "jsonl") {
+      let row = 0;
+      for (const line of source.split(/\r\n?|\n/)) {
+        row++;
+        if (!line.trim()) continue;
+        let item: unknown;
+        try {
+          item = JSON.parse(line);
+        } catch {
+          throw Error(
+            "Invalid JSON on line " + row + ". Use one record per line.",
+          );
+        }
+        addItem(item);
+      }
+    } else {
+      let items: unknown;
+      try {
+        items = JSON.parse(source);
+      } catch {
+        throw Error("Check your JSON. Use an array of objects or arrays.");
+      }
+      if (!Array.isArray(items)) throw Error("Provide a JSON array.");
+      items.forEach(addItem);
     }
   } else {
     const records = parseDelimitedRows(source, csvDelimiters[format]).filter(

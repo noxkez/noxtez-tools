@@ -1,4 +1,5 @@
 "use client";
+import { LOCAL_COPY_BYTES } from "./file-limits";
 import {clearAllActiveTabFiles} from "./active-tab-files";
 import {clearWorkspaceFiles} from "./workspace-drafts";
 export type RecentFile={key:string;name:string;size:number;time:number;tool:string;file?:File};
@@ -44,7 +45,7 @@ export function rememberFiles(files:File[],tool:string){
       if(!preference("history")||file.name.startsWith("clipboard."))continue;
       const key=JSON.stringify([tool,file.name,file.size,file.lastModified]);
       const entry:RecentFile={key,name:file.name,size:file.size,time:Date.now(),tool};
-      if(copies&&preference("copies")&&file.size<=25_000_000)entry.file=file;
+      if(copies&&preference("copies")&&file.size<=LOCAL_COPY_BYTES)entry.file=file;
       await access(true,s=>s.put(entry));
     }
     for(const item of (await listLocal()).slice(12))await forgetFile(item.key);

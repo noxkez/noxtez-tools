@@ -35,11 +35,14 @@ export function ExportCenter({
             ? ["XLSX", "CSV", "TSV", "TXT", "DOCX"]
             : ["DOCX", "TXT", "XLSX", "CSV", "TSV"]),
           "JSON",
+          "JSONL",
+          "ODS",
+          "ODT",
           "Markdown",
           "PDF",
         ]
       : []),
-    ...(graphic ? ["PNG", "JPEG", "WebP", "Image PDF"] : []),
+    ...(graphic ? ["PNG", "JPEG", "WebP", "BMP", "Image PDF"] : []),
     ...((files?.length ?? 0) > 1 ? ["ZIP"] : []),
   ];
   if (!choices.length) return null;
@@ -53,7 +56,7 @@ export function ExportCenter({
         blob = await (
           await import("@/engine/result-exports")
         ).archiveResults(files!);
-      else if (["PNG", "JPEG", "WebP", "Image PDF"].includes(chosen)) {
+      else if (["PNG", "JPEG", "WebP", "BMP", "Image PDF"].includes(chosen)) {
         const source = canvas?.();
         let c = source;
         if (!c && files?.[0]) {

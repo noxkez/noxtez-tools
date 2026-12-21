@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {test} from "node:test";
-import {jpegLogoBytes,prepareSponsorLogo} from "../src/lib/sponsor-logo";
+import {jpegLogoBytes,prepareSponsorLogo,SPONSOR_LOGO_SOURCE_BYTES} from "../src/lib/sponsor-logo";
 
 function pngHeader(width:number,height:number){
   const bytes = new Uint8Array(24), view=new DataView(bytes.buffer);
@@ -13,7 +13,7 @@ test("sponsor logo rejects unsupported, spoofed, oversized and unsafe-dimension 
   const unchanged=globalThis.createImageBitmap;
   await assert.rejects(prepareSponsorLogo(new File(["<svg/>"],"logo.svg",{type:"image/svg+xml"})),/JPEG, PNG or WebP/);
   await assert.rejects(prepareSponsorLogo(new File(["<svg/>"],"logo.png",{type:"image/png"})),/readable still image/);
-  await assert.rejects(prepareSponsorLogo(new File([new Uint8Array(10_000_001)],"logo.png",{type:"image/png"})),/10 MB/);
+  await assert.rejects(prepareSponsorLogo(new File([new Uint8Array(SPONSOR_LOGO_SOURCE_BYTES+1)],"logo.png",{type:"image/png"})),/25 MB/);
   await assert.rejects(prepareSponsorLogo(new File([pngHeader(5000,4000)],"logo.png",{type:"image/png"})),/16 megapixels/);
   assert.equal(globalThis.createImageBitmap,unchanged);
 });

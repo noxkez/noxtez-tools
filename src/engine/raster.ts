@@ -1,13 +1,19 @@
+import { bitmapFile } from "./bitmap";
 import { detectFile } from "@/lib/files";
 import { fileSize } from "@/lib/files";
 import { numeric, type ToolRequest, type ToolOutput } from "./types";
 
 export async function inspectRaster(file: File) {
   const format = await detectFile(file);
-  const data = new DataView(await file.arrayBuffer());
+  const data = new DataView(await file.slice(0,format==="JPEG"?4_000_000:64).arrayBuffer());
   const ascii = (offset: number, length: number) => Array.from({ length }, (_,index) => String.fromCharCode(data.getUint8(offset+index))).join("");
   let width = 0, height = 0;
-  if (format === "PNG" && data.byteLength >= 33 && ascii(12,4) === "IHDR") {
+  if (format === "GIF" && data.byteLength>=13) {
+    width=data.getUint16(6,true);height=data.getUint16(8,true);
+  } else if(format==="BMP"&&data.byteLength>=54){
+    width=data.getInt32(18,true);height=Math.abs(data.getInt32(22,true));
+    if(width<0)throw Error("Invalid bitmap dimensions.");
+  } else if (format === "PNG" && data.byteLength >= 33 && ascii(12,4) === "IHDR") {
     width = data.getUint32(16); height = data.getUint32(20);
   } else if (format === "JPEG") {
     for (let offset = 2; offset + 8 < data.byteLength;) {
@@ -62,14 +68,14 @@ export async function runImage({ id, values, files }: ToolRequest): Promise<Tool
       const context = canvas.getContext("2d");
       if (!context) throw new Error("Image processing requires canvas support.");
       const target = id === "image-convert" || id === "image-compress" ? values.format : "PNG";
-      const mime = target === "WebP" ? "image/webp" : target === "JPEG" ? "image/jpeg" : "image/png";
+      const mime = target === "BMP" ? "image/bmp" : target === "WebP" ? "image/webp" : target === "JPEG" ? "image/jpeg" : "image/png";
       if (mime === "image/jpeg") { context.fillStyle = "white"; context.fillRect(0,0,canvas.width,canvas.height); }
       context.translate(canvas.width / 2,canvas.height / 2);
       context.rotate(angle * Math.PI / 180);
       context.imageSmoothingQuality = "high";
       context.drawImage(bitmap,-width / 2,-height / 2,width,height);
       const quality = id === "image-compress" ? numeric(values.quality,"Quality",1,100,true) / 100 : 0.92;
-      const blob = await canvas.convertToBlob({ type:mime, quality });
+      const blob = target==="BMP"?bitmapFile(context,canvas.width,canvas.height):await canvas.convertToBlob({ type:mime, quality });
       if (blob.type !== mime) throw new Error("This browser cannot create the selected output format.");
       output.push({ name: file.name.replace(/\.[^.]+$/,"") + "-noxtez." + (target === "JPEG" ? "jpg" : (target ?? "PNG").toLowerCase()), blob });
     } finally { bitmap.close(); }

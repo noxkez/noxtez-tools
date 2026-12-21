@@ -1,9 +1,10 @@
 "use client";
+import { LOCAL_COPY_BYTES } from "./file-limits";
 
 export type HomeTrayFile={id:string;file:File};
 export type HomeTrayDraft={revision:string;files:HomeTrayFile[]};
 export const homeTrayMaxFiles=12;
-export const homeTrayMaxBytes=25_000_000;
+export const homeTrayMaxBytes=LOCAL_COPY_BYTES;
 
 const database="noxtez-home-tray-draft";
 const storeName="tray";
@@ -43,7 +44,7 @@ export const readHomeTrayDraft=()=>access("readonly",(_store,draft)=>draft);
 
 // An atomic revision check protects data from stale copies in other tabs.
 export async function replaceHomeTrayDraft(files:HomeTrayFile[],expectedRevision:string|null){
-  if(files.length&&!validFiles(files))throw new Error("A saved tray can hold up to 12 files and 25 MB total.");
+  if(files.length&&!validFiles(files))throw new Error("A saved tray can hold up to 12 files and " + LOCAL_COPY_BYTES/1e6 + " MB total.");
   return access("readwrite",(store,current):{changed:boolean;draft:HomeTrayDraft|null}=>{
     if((current?.revision??null)!==expectedRevision)return {changed:false,draft:current};
     if(!files.length){store.delete(key);return {changed:true,draft:null};}

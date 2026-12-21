@@ -10,7 +10,7 @@ test("only the authenticated same-origin owner can edit public contact details",
   const totp=page.getByLabel("Authenticator code",{exact:true});
   if(await totp.count())await totp.fill("123456");
   await page.getByRole("button",{name:"Sign in",exact:true}).click();
-  await page.getByRole("button",{name:"Public pages",exact:true}).click();
+  await page.getByLabel("Owner section",{exact:true}).selectOption("Public pages");
   const form=page.getByRole("form",{name:"Public contact details"});
   await expect(form).toBeVisible();
   const before=await (await page.request.get(endpoint)).json();

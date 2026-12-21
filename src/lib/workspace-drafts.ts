@@ -1,11 +1,12 @@
 "use client";
+import { LOCAL_COPY_BYTES } from "./file-limits";
 
 const textPrefix="noxtez:tool-draft:";
 const tabKey="noxtez:workspace-tab";
 const textMax=250_000;
 const textCount=6;
 const maxFileDrafts=3;
-const maxDraftFileBytes=25_000_000;
+const maxDraftFileBytes=LOCAL_COPY_BYTES;
 const maxDraftFiles=12;
 const maxFileAge=12*60*60*1000;
 type TextDraft={text:string;values:Record<string,string>};

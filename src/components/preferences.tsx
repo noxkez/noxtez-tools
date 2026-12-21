@@ -1,4 +1,5 @@
 "use client";
+import { LOCAL_COPY_BYTES } from "@/lib/file-limits";
 import {useEffect,useState} from "react";
 import {useRouter} from "next/navigation";
 import Link from "next/link";
@@ -78,7 +79,7 @@ export function Preferences(){
     <div className="visual-row">{[["light","White"],["dark","Jet black"],["system","System"]].map(([key,label],i)=>{const Icon=[Sun,Moon,Monitor][i];return <button key={key} className="button button-outline" aria-pressed={scheme===key} onClick={()=>void apply("theme",key)}><Icon size={17}/>{label}</button>;})}</div></section>
   <section><div><h2>Start with your tools</h2><p>Choose which quick actions appear first on the homepage.</p></div><label className="field"><span className="sr-only">First quick actions</span><select value={quick} onChange={e=>void apply("quick",e.target.value)}>{quickGroups.map(k=><option key={k}>{k}</option>)}</select></label></section>
   <section><div><h2>Recent files</h2><p>Keep the last 12 names, sizes and tool choices in this browser. Turning this off clears all recent files.</p></div><div className="visual-row">{flip("history","Remember recent files",history)}<button className="button button-outline" disabled={!rows.length} onClick={()=>void clearLocal()}>Clear files</button></div></section>
-  <section><div><h2>Keep local copies</h2><p>Reopen files up to 25 MB without selecting them again, including the latest working files in this tab. Turning this off removes stored copies.</p></div>{flip("copies","Keep file copies",copies,!history)}</section>
+  <section><div><h2>Keep local copies</h2><p>Reopen recent files up to {LOCAL_COPY_BYTES/1e6} MB each when browser storage is available. Saved trays can hold {LOCAL_COPY_BYTES/1e6} MB in total. Turning this off removes stored copies.</p></div>{flip("copies","Keep file copies",copies,!history)}</section>
   <section><div><h2>Reduce motion</h2><p>Pause decorative animation and transitions.</p></div>{flip("motion","Reduce motion",motion)}</section>
   <section><div><h2>Larger input text</h2><p>Enlarge text in editors and form fields.</p></div>{flip("large","Larger input text",large)}</section>
   <section><div><h2>Private tool use</h2><p>Pause recording new tool visits and personal rankings on this device.</p></div>{flip("no-tools","Private tool use",!track)}</section>

@@ -169,6 +169,7 @@ export default function Collage({ files, openFile }: EditorProps) {
               <option>PNG</option>
               <option>JPEG</option>
               <option>WebP</option>
+              <option>BMP</option>
             </select>
           </label>
           {issue && <p role="alert">{issue}</p>}

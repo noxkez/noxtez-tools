@@ -1,6 +1,6 @@
 import { canDecodeTrayThumbnail } from "./tray-preview";
 
-export const SPONSOR_LOGO_SOURCE_BYTES = 10_000_000;
+export const SPONSOR_LOGO_SOURCE_BYTES = 25_000_000;
 export const SPONSOR_LOGO_OUTPUT_BYTES = 32_000;
 export const SPONSOR_LOGO_ACCEPT = "image/jpeg,image/png,image/webp";
 const prefix = "data:image/jpeg;base64,";
@@ -15,7 +15,7 @@ export async function prepareSponsorLogo(file:File):Promise<string>{
   if(mime!=="image/jpeg"&&mime!=="image/png"&&mime!=="image/webp")
     throw new Error("Choose a JPEG, PNG or WebP logo.");
   if(!file.size||file.size>SPONSOR_LOGO_SOURCE_BYTES)
-    throw new Error("Choose a nonempty logo up to 10 MB.");
+    throw new Error("Choose a nonempty logo up to " + SPONSOR_LOGO_SOURCE_BYTES/1e6 + " MB.");
   if(!await canDecodeTrayThumbnail(file,mime))
     throw new Error("Use a readable still image up to 16 megapixels and 8,192 pixels per side.");
 

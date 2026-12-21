@@ -1,8 +1,9 @@
 "use client";
+import { MAX_BATCH_BYTES } from "./file-limits";
 
 import {workspaceTabId} from "./workspace-drafts";
 
-export const activeTabFileLimits={files:12,perWorkspaceBytes:70_000_000,metadataBytes:16_000,totalBytes:210_000_000,entries:40};
+export const activeTabFileLimits={files:12,perWorkspaceBytes:MAX_BATCH_BYTES,metadataBytes:16_000,totalBytes:2*MAX_BATCH_BYTES,entries:40};
 const database="noxtez-active-tab-files";
 const storeName="workspaces";
 const epochKey="noxtez:active-tab-files-epoch";

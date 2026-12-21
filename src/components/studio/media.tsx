@@ -56,7 +56,7 @@ export default function Media({files,id}:EditorProps){
    canvas.getContext("2d")!.drawImage(v,0,0);void exportPicture(canvas,format,95).then(b=>save("frame."+format.toLowerCase(),b)).catch(e=>error(errorText(e)));
  }
  return <div className="studio-stack">
- {video?<><video muted preload="auto" controls playsInline ref={player} src={url||undefined} onLoadedData={()=>error("")} onError={event=>error("This browser cannot play the selected video. "+(event.currentTarget.error?.message??"Try another format."))}/><label className="field">Frame format<select value={format} onChange={e=>choose(e.target.value)}><option>PNG</option><option>WebP</option><option>JPEG</option></select></label><button className="button button-primary" onClick={frame}>Save current frame</button></>:<>
+ {video?<><video muted preload="auto" controls playsInline ref={player} src={url||undefined} onLoadedData={()=>error("")} onError={event=>error("This browser cannot play the selected video. "+(event.currentTarget.error?.message??"Try another format."))}/><label className="field">Frame format<select value={format} onChange={e=>choose(e.target.value)}><option>PNG</option><option>WebP</option><option>BMP</option><option>JPEG</option></select></label><button className="button button-primary" onClick={frame}>Save current frame</button></>:<>
  <audio src={url||undefined} controls/>
  {audio&&<>
  <b>{audio.duration.toFixed(2)} seconds · {audio.numberOfChannels} channel(s) · {audio.sampleRate} Hz</b>

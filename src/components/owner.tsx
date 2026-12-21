@@ -2,14 +2,14 @@
 import { useCallback,useEffect,useRef,useState,type FormEvent,type ReactNode } from "react";
 import { categories,highlights,tools } from "@/lib/catalog";
 import type { Room } from "@/server/community";
-import type { Sponsor,Placement } from "@/server/sponsors";
+import { LayoutDashboard, LogOut, Pencil } from "lucide-react";
+import { SponsorDesk } from "./sponsor-desk";
+import type { Sponsor } from "@/server/sponsors";
 import type { TezSettings } from "@/server/settings";
-import { isHomeSlotCount,saveOwnerChange } from "@/lib/owner-save";
+import { saveOwnerChange } from "@/lib/owner-save";
 import { MAX_PUBLIC_CONTACT_LINKS,MAX_PUBLIC_CONTACT_URL_LENGTH,type PublicContactSettings } from "@/lib/contact-destinations";
-import { prepareSponsorLogo,SPONSOR_LOGO_ACCEPT } from "@/lib/sponsor-logo";
-import { DEFAULT_SPONSOR_DAYS,SPONSOR_DAY_MS,localSponsorTime,toSponsorUtc,validSponsorDuration,type SponsorPublicationMode } from "@/lib/sponsor-publication";
 
-type State = {
+export type State = {
   rooms:Room[];
   homeSlots:number;
   inquiries:{slot:number|null;requested_from:string|null;requested_until:string|null;id:string;email:string;message:string;placement:string;created_at:string}[];
@@ -27,7 +27,7 @@ type State = {
 };
 const sections = ["Overview","Catalog","Community","Sponsors","Tez","Public pages","Audit"] as const;
 type Section = typeof sections[number];
-type Submit = (data:Record<string,unknown>)=>Promise<boolean>;
+export type Submit = (data:Record<string,unknown>)=>Promise<boolean>;
 const term = (value:FormDataEntryValue|null) => Number(value);
 function field(name:string,label:string,value = "",type = "text",required = false) {
   return <label className="field"><span>{label}</span><input name={name} defaultValue={value} type={type} required={required} step={type === "number" ? "any" : undefined}/></label>;
@@ -36,7 +36,13 @@ function check(name:string,label:string,value:boolean) {
   return <label className="check-field"><input type="checkbox" name={name} defaultChecked={value}/>{label}</label>;
 }
 function Editor({ title,children,onSave,saveDisabled=false,saveLabel="Save" }: { title:string;children:ReactNode;onSave:(data:FormData)=>void;saveDisabled?:boolean;saveLabel?:string }) {
-  return <details className="panel owner-editor"><summary>{title}</summary><form className="stack-form" onSubmit={event => { event.preventDefault();if(!saveDisabled)onSave(new FormData(event.currentTarget)); }}>{children}<button className="button button-primary" type="submit" disabled={saveDisabled}>{saveLabel}</button></form></details>;
+  const [editing,setEditing]=useState(false);
+  return <section className="panel owner-editor owner-record" aria-label={title}>
+    <div className="record-head"><strong>{title}</strong>{!editing&&<button type="button" className="button button-outline" onClick={()=>setEditing(true)}><Pencil size={15}/>Edit</button>}</div>
+    {editing&&<form className="stack-form" onSubmit={event=>{event.preventDefault();if(!saveDisabled)onSave(new FormData(event.currentTarget));}}>{children}
+      <div className="processor-actions"><button className="button button-primary" type="submit" disabled={saveDisabled}>{saveLabel}</button><button type="button" className="button button-outline" onClick={()=>setEditing(false)}>Close</button></div>
+    </form>}
+  </section>;
 }
 function ContactEditor({settings,submit}:{settings:PublicContactSettings;submit:Submit}){
   const initial=settings.links.map((link,id)=>({id,value:link.url}));
@@ -64,70 +70,6 @@ function ContactEditor({settings,submit}:{settings:PublicContactSettings;submit:
     </div>
   </form>;
 }
-function SponsorEditor({ campaign,submit,capacity,request,busy=false }: { capacity:number; busy?:boolean; request?:State["inquiries"][number]; campaign?:State["sponsors"][number];submit:Submit }) {
-  const [place,setPlace]=useState(campaign?.placement??request?.placement??"home");
-  const [mode,setMode]=useState<SponsorPublicationMode>(campaign?"keep":"now");
-  const [logo,setLogo] = useState(campaign?.logo ?? "");
-  const [issue,setIssue] = useState("");
-  const [processing,setProcessing]=useState(false);
-  const logoBusy=useRef(false);
-  async function selectLogo(file:File | undefined) {
-    if(!file||logoBusy.current)return;
-    logoBusy.current=true;
-    setProcessing(true);
-    setIssue("");
-    try{setLogo(await prepareSponsorLogo(file));}
-    catch(error){setIssue(error instanceof Error?error.message:"Couldn’t prepare this logo.");}
-    finally{logoBusy.current=false;setProcessing(false);}
-  }
-  const homeSlots=Math.max(capacity,campaign?.slot??0);
-  const previousDays=campaign?Math.ceil((Date.parse(campaign.ends_at)-Date.parse(campaign.starts_at))/SPONSOR_DAY_MS):0;
-  const publishDays=validSponsorDuration(previousDays)?previousDays:DEFAULT_SPONSOR_DAYS;
-  const durations=[...new Set([1,3,7,14,30,90,publishDays])].sort((a,b)=>a-b);
-  const actionLabel=mode==="now"?"Publish now":mode==="schedule"?"Schedule campaign":mode==="paused"?"Save paused":"Save changes";
-  const status=!campaign?.active?"Paused":Date.parse(campaign.ends_at)<=Date.now()?"Ended":Date.parse(campaign.starts_at)>Date.now()?"Scheduled":"Live";
-  function save(data:FormData){
-    if(logoBusy.current)return;
-    setIssue("");
-    const payload:Record<string,unknown>={action:"sponsor",id:campaign?.id,name:data.get("name"),description:data.get("description"),
-      destination:data.get("destination"),slot:Number(data.get("slot")),placement:place,publication:mode,logo};
-    try{
-      if(mode==="now")payload.duration_days=Number(data.get("duration_days"));
-      if(mode==="schedule"){
-        payload.starts_at=toSponsorUtc(data.get("starts_at"));
-        payload.ends_at=toSponsorUtc(data.get("ends_at"));
-      }
-      void submit(payload).then(ok=>{if(ok&&campaign)setMode("keep");});
-    }catch(issue){setIssue(issue instanceof Error?issue.message:"Check the campaign dates.");}
-  }
-  async function removeSponsor() {
-    if(!campaign?.active||busy||!window.confirm('Remove "'+campaign.name+'" from public placements? The slot and campaign history will be kept. You can publish it again later.'))return;
-    if(await submit({action:"unpublish-sponsor",id:campaign.id}))setMode("keep");
-  }
-  return <Editor title={campaign ? campaign.name + " · " + campaign.impressions + " views · " + campaign.clicks + " clicks" : "New sponsor campaign"} saveDisabled={busy||processing||(place==="home"&&!homeSlots)} saveLabel={actionLabel} onSave={save}>
-    {campaign && <div className="sponsor-card"><div><small>Sponsored · {campaign.placement} {campaign.slot&&" · Slot "+campaign.slot}</small><h2>{campaign.name}</h2><p>{campaign.description}</p></div><span>{status}</span></div>}
-    {campaign?.active && <div className="processor-actions"><button type="button" className="button destructive" disabled={busy} onClick={()=>void removeSponsor()}>Remove sponsor</button></div>}
-    <div className="field-grid">{field("name","Sponsor name",campaign?.name,"text",true)}{field("destination","HTTPS destination",campaign?.destination,"url",true)}
-    {field("description","Description",campaign?.description)}<label className="field"><span>Placement</span><select name="placement" value={place} onChange={e=>setPlace(e.target.value)}>{(["home","category","tool","community"] satisfies Placement[]).map(item => <option key={item}>{item}</option>)}</select></label>
-    {place==="home" && (homeSlots ? <label className="field"><span>Homepage slot</span><select name="slot" required defaultValue={campaign?.slot??Math.min(request?.slot??1,homeSlots)}>{Array.from({length:homeSlots},(_,i)=><option value={i+1} key={i}>Slot {i+1}{i===0?" · Featured":""}</option>)}</select></label>:<p className="muted">Homepage slots are off. Add a slot above or choose a different placement.</p>)}
-    {place!=="home" && <p className="muted">This placement does not appear on the homepage.</p>}
-    <label className="field"><span>Publishing</span><select value={mode} onChange={event=>setMode(event.target.value as SponsorPublicationMode)}>
-      {campaign && <option value="keep">Keep current status and dates</option>}
-      <option value="now">Publish now</option><option value="schedule">Schedule</option><option value="paused">Save paused</option>
-    </select></label>
-    {mode==="now" && <><label className="field"><span>Show for</span><select name="duration_days" defaultValue={publishDays}>{durations.map(days=><option value={days} key={days}>{days} {days===1?"day":"days"}</option>)}</select></label><p className="muted">Starts when you publish; no start or end time needed.</p></>}
-    {mode==="schedule" && <>
-      {field("starts_at","Start (your local time)",localSponsorTime(campaign?.active ? campaign.starts_at : request?.requested_from),"datetime-local",true)}
-      {field("ends_at","End (your local time)",localSponsorTime(campaign?.active ? campaign.ends_at : request?.requested_until),"datetime-local",true)}
-      <p className="muted">Uses your browser time zone ({Intl.DateTimeFormat().resolvedOptions().timeZone}) and saves in UTC.</p>
-    </>}
-    {mode==="paused" && <p className="muted">Saves without showing the ad. You can publish it later.</p>}
-    <label className="field"><span>Optional logo</span><input type="file" accept={SPONSOR_LOGO_ACCEPT} disabled={processing} onChange={event => {const file=event.currentTarget.files?.[0];event.currentTarget.value="";void selectLogo(file);}}/><small>JPEG, PNG or WebP up to 10 MB. Resized on this device to a JPEG over a white background before saving.</small></label></div>
-    {logo && <div className="processor-actions"><img src={logo} alt="Sponsor logo preview" width="40" height="40"/><button type="button" className="button button-outline action-small" disabled={processing} onClick={() => {setLogo("");setIssue("");}}>Remove logo</button></div>}
-    {processing && <p role="status">Preparing logo…</p>}
-    {issue && <p className="form-error" role="alert">{issue}</p>}
-  </Editor>;
-}
 function RoomEditor({ room,submit }: { room?:Room;submit:Submit }) {
   return <Editor title={room?.title ?? "New public room"} onSave={data => void submit({action:"room",slug:room?.slug ?? data.get("slug"),title:data.get("title"),description:data.get("description"),active:data.has("active")})}>
     {!room && field("slug","Room slug","","text",true)}{field("title","Room name",room?.title,"text",true)}{field("description","Description",room?.description)}{check("active","Open to the public",room?.active ?? true)}
@@ -153,7 +95,6 @@ function TezEditor({ state,submit }: { state:State;submit:Submit }) {
 
 export function Owner({ signedIn,enrollmentEnabled,passwordOnly }: { signedIn:boolean;enrollmentEnabled:boolean;passwordOnly:boolean }) {
   const [setup,setSetup]=useState<{factorId:string;secret:string}>();
-  const [booking,setBooking]=useState<State["inquiries"][number]>();
   const [filter,setFilter] = useState("");
   const [access,setAccess] = useState(signedIn);
   const [state,setState] = useState<State|null>(null);
@@ -163,7 +104,6 @@ export function Owner({ signedIn,enrollmentEnabled,passwordOnly }: { signedIn:bo
   const [busy,setBusy] = useState(false);
   const busyRef = useRef(false);
   const [needsReload,setNeedsReload] = useState(false);
-  const [sponsorDraftVersion,setSponsorDraftVersion] = useState(0);
   const refresh = useCallback(async () => {
     const result = await fetch("/api/owner");
     const data = await result.json();
@@ -187,7 +127,7 @@ export function Owner({ signedIn,enrollmentEnabled,passwordOnly }: { signedIn:bo
       else if(outcome==="saved_needs_reload"){setNeedsReload(true);setNotice("Change saved.");}
       else setNotice("Change saved.");
       return true;
-    } catch (issue) { setError(issue instanceof Error ? issue.message : "Action could not be saved.");return false; }
+    } catch (issue) { setError(issue instanceof Error ? issue.message : "Action could not be saved.");requestAnimationFrame(()=>document.querySelector(".owner-view > .form-error")?.scrollIntoView({block:"nearest"}));return false; }
     finally { busyRef.current=false;setBusy(false); }
   };
   function login(event:FormEvent<HTMLFormElement>) {
@@ -221,7 +161,11 @@ export function Owner({ signedIn,enrollmentEnabled,passwordOnly }: { signedIn:bo
     {error && <p role="alert" className="form-error">{error}</p>}
     <button className="button button-primary" type="submit" disabled={busy}>Sign in</button>
   </form>;
-  return <div className="owner-view"><div className="owner-nav"><nav aria-label="Owner sections">{sections.map(item => <button key={item} className="button button-outline" aria-pressed={section===item} onClick={() => { setSection(item);setNotice("");setError(""); }}>{item}</button>)}</nav><button className="button button-outline action-small" onClick={() => void submit({action:"logout"})}>Sign out</button></div>
+  return <div className="owner-view">
+    <nav className="owner-sections" aria-label="Owner sections">
+      <label><LayoutDashboard size={18}/><select aria-label="Owner section" value={section} disabled={busy} onChange={e=>{setSection(e.target.value as Section);setNotice("");setError("");}}>{sections.map(item=><option key={item}>{item}</option>)}</select></label>
+      <button type="button" className="button button-outline" disabled={busy} onClick={()=>void submit({action:"logout"})}><LogOut size={16}/> Sign out</button>
+    </nav>
     {error && <p role="alert" className="form-error">{error}</p>}{notice && <p role="status" className="muted">{notice}</p>}
     {needsReload && <div className="panel info-panel"><p role="status">Your change was saved, but the dashboard couldn’t reload. Reload the dashboard before making another change.</p><button type="button" className="button button-outline action-small" disabled={busy} onClick={async()=>{if(busyRef.current)return;busyRef.current=true;setBusy(true);setError("");try{await refresh();}catch(issue){setError(issue instanceof Error?issue.message:"Could not reload the dashboard.");}finally{busyRef.current=false;setBusy(false);}}}>Reload dashboard</button></div>}
     {!state ? <p className="muted" role="status">{error ? <button className="button button-outline action-small" onClick={() => void refresh().catch(issue => setError(issue.message))}>Retry loading</button> : "Loading owner data…"}</p> :
@@ -243,11 +187,7 @@ export function Owner({ signedIn,enrollmentEnabled,passwordOnly }: { signedIn:bo
         <h2>Open abuse reports</h2>{state.reports.length ? state.reports.map(report => <article className="panel info-panel" key={report.id}><b>@{report.username} in #{report.room_slug}</b><blockquote>{report.body}</blockquote><p>{report.reason}</p><div className="processor-actions">{["dismiss","hide","suspend"].map(resolution => <button key={resolution} className="button button-outline" onClick={() => void submit({action:"review-report",id:report.id,resolution})}>{resolution === "dismiss" ? "Dismiss report" : resolution === "hide" ? "Hide message" : "Suspend identity"}</button>)}</div></article>) : <p className="muted">No open reports.</p>}
         <Editor title="Set an identity’s suspension status" onSave={data => void submit({action:"suspend",id:data.get("id"),suspended:data.has("suspended")})}>{field("id","Profile ID","","text",true)}{check("suspended","Suspended",true)}</Editor>
       </>}
-      {section === "Sponsors" && <><div className="slot-overview">{["home","category","tool","community"].map(slot=> <div key={slot} className="panel info-panel"><b>{slot}</b><p>{state.sponsors.filter(item=>item.placement===slot && item.active && +new Date(item.starts_at)<=Date.now() && +new Date(item.ends_at)>Date.now()).length} active now</p></div>)}</div><form className="panel capacity-form" aria-label="Homepage ad slots" onSubmit={event=>{event.preventDefault();const input=event.currentTarget.elements.namedItem("count");const count=input instanceof HTMLInputElement?input.valueAsNumber:NaN;if(!isHomeSlotCount(count)){setError("Choose 0 to 24 homepage slots.");return;}void submit({action:"home-slots",count});}}>
-<label className="field"><span>Homepage slots (0–24)</span><input key={state.homeSlots} type="number" name="count" min={0} max={24} step={1} required defaultValue={state.homeSlots}/></label>
-<button className="button button-primary" type="button" disabled={busy || state.homeSlots >= 24} onClick={() => void submit({action:"home-slots",count:state.homeSlots+1})}>Add ad slot</button>
-<button className="button button-outline" type="submit" disabled={busy}>Update slots</button><small>{state.homeSlots} {state.homeSlots === 1 ? "slot" : "slots"} on the homepage. Add one slot or enter a new total. Zero hides the board.</small></form>
-<h2>Sponsorship inbox</h2>{!state.inquiries.length && <p className="muted">No new inquiries.</p>}{state.inquiries.map(item=><article className="panel info-panel" key={item.id}><div><b>{item.email} · {item.placement} {item.slot && " · Slot "+item.slot}</b>{item.requested_from && <p>{item.requested_from} to {item.requested_until} UTC</p>}<p>{item.message}</p><small>{new Date(item.created_at).toLocaleDateString()}</small></div><button className="button button-outline" onClick={()=>{setBooking(item);requestAnimationFrame(()=>{const el=document.querySelector<HTMLDetailsElement>(".book-editor details");if(el){el.open=true;el.scrollIntoView({block:"center"});}});}}>Prepare booking</button><button className="button destructive" disabled={busy} onClick={()=>{if(window.confirm("Permanently remove this inquiry?"))void submit({action:"delete-inquiry",id:item.id});}}>Delete inquiry</button></article>)}<div className="book-editor"><SponsorEditor capacity={state.homeSlots} key={(booking?.id??"new")+":"+sponsorDraftVersion} submit={async data=>{const ok=await submit(data);if(ok){setBooking(undefined);setSponsorDraftVersion(version=>version+1);}return ok;}} request={booking}/></div>{state.sponsors.map(campaign => <SponsorEditor capacity={state.homeSlots} key={campaign.id} campaign={campaign} submit={submit} busy={busy||needsReload}/>)}</>}
+      {section === "Sponsors" && <SponsorDesk state={state} submit={submit} busy={busy||needsReload}/>}
       {section === "Tez" && <TezEditor state={state} submit={submit}/>}
       {section === "Public pages" && <ContactEditor key={JSON.stringify(state.contact)} settings={state.contact} submit={submit}/>}
       {section === "Public pages" && ["about","privacy","terms","contact"].map(page => <Editor key={page} title={page[0].toUpperCase()+page.slice(1)} onSave={data => void submit({ action:"content",page,text:data.get("text") })}><label className="field"><span>Additional public text</span><textarea name="text" maxLength={2500} rows={6} defaultValue={state.content.find(item => item.key==="page:"+page)?.value ?? ""}/></label></Editor>)}

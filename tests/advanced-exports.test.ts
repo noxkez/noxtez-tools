@@ -172,10 +172,81 @@ test("every batch tool's Excel columns and example values survive a workbook rou
       )
       .join("\n");
     const input = batchRows(tool, { source, format: "comma", header: true });
+    const jsonl = JSON.stringify(
+      Object.fromEntries(fields.map((f) => [f.key, f.example])),
+    );
+    assert.deepEqual(
+      batchRows(tool, {
+        source: jsonl + "\r\n\n" + jsonl,
+        format: "jsonl",
+        header: false,
+      }),
+      [...input, ...input],
+      tool.id,
+    );
     assert.deepEqual(
       input,
       [Object.fromEntries(fields.map((f) => [f.key, f.example]))],
       tool.id,
     );
   }
+});
+
+test("OpenDocument files use a stored MIME entry and preserve numbers, text and Unicode", async () => {
+  for (const format of ["ODS", "ODT"] as const) {
+    const file = await exportReport(
+      {
+        title: "Report",
+        table: [
+          ["Qty", "Description"],
+          [42, "=1+1"],
+          ["0002", "a  b\t&<测试>"],
+        ],
+      },
+      format,
+    );
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const parts = unzipSync(bytes);
+    assert.equal(Object.keys(parts)[0], "mimetype");
+    assert.equal(bytes[8], 0);
+    assert.equal(strFromU8(parts.mimetype), file.type);
+    const xml = strFromU8(parts["content.xml"]);
+    assert.match(xml, /&amp;&lt;测试&gt;/);
+    assert.match(xml, /<text:s text:c="2"\/>/);
+    assert.match(xml, /0002/);
+    assert.match(xml, /=1\+1/);
+    assert.doesNotMatch(xml, /table:formula/);
+    if (format === "ODS")
+      assert.match(xml, /office:value-type="float" office:value="42"/);
+    assert.ok(strFromU8(parts["META-INF/manifest.xml"]).includes(file.type));
+  }
+});
+test("JSON Lines escapes embedded newlines, reports line numbers and limits row count", async () => {
+  const tool = tools.find((t) => t.id === "word-count")!;
+  const rows = [{ $text: "ab\nc" }, { $text: "डाटा" }];
+  const source = await (
+    await exportReport({ title: "Test", rows }, "JSONL")
+  ).text();
+  assert.deepEqual(
+    batchRows(tool, { source, format: "jsonl", header: true }),
+    rows,
+  );
+  assert.throws(
+    () =>
+      batchRows(tool, {
+        source: source + "!bad",
+        format: "jsonl",
+        header: true,
+      }),
+    /line 3/,
+  );
+  assert.throws(
+    () =>
+      batchRows(tool, {
+        source: source.repeat(101),
+        format: "jsonl",
+        header: false,
+      }),
+    /200 rows/,
+  );
 });

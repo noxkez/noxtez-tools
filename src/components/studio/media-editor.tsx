@@ -27,7 +27,9 @@ import {
 } from "@/engine/creative";
 import { inspectRaster } from "@/engine/raster";
 import {
-  planVideo, canEncodeVideo, type Container,
+  planVideo,
+  canEncodeVideo,
+  type Container,
   encodeLocalVideo,
   type VideoQuality,
   type VideoResolution,
@@ -86,7 +88,7 @@ export default function MediaEditor({
   const [format, choose] = useState("PNG"),
     [quality, setQuality] = useState(90),
     [factor, resize] = useState(100);
-  const [container,containerFor]=useState<Container>("WebM");
+  const [container, containerFor] = useState<Container>("WebM");
   const [resolution, res] = useState<VideoResolution>(720),
     [profile, tune] = useState<VideoQuality>("balanced");
   const [duration, setDuration] = useState(0),
@@ -400,7 +402,8 @@ export default function MediaEditor({
                   aria-pressed={sound}
                   onClick={() => {
                     toggle(!sound);
-                    if(container==="MP4"&&!canEncodeVideo(!sound,"MP4"))containerFor("WebM");
+                    if (container === "MP4" && !canEncodeVideo(!sound, "MP4"))
+                      containerFor("WebM");
                     if (video.current) video.current.muted = sound;
                     invalidate();
                   }}
@@ -631,9 +634,31 @@ export default function MediaEditor({
             (movie ? (
               <>
                 <label className="field">
-                  Video format<select value={container} onChange={e=>{containerFor(e.target.value as Container);invalidate()}}><option>WebM</option><option value="MP4" disabled={!canEncodeVideo(sound,"MP4")}>MP4</option></select></label>
-                {!canEncodeVideo(sound,"MP4")&&<small>MP4 needs H.264 recording support and AAC when audio is enabled.</small>}
-                <label className="field">Resolution
+                  Video format
+                  <select
+                    value={container}
+                    onChange={(e) => {
+                      containerFor(e.target.value as Container);
+                      invalidate();
+                    }}
+                  >
+                    <option>WebM</option>
+                    <option
+                      value="MP4"
+                      disabled={!canEncodeVideo(sound, "MP4")}
+                    >
+                      MP4
+                    </option>
+                  </select>
+                </label>
+                {!canEncodeVideo(sound, "MP4") && (
+                  <small>
+                    MP4 needs H.264 recording support and AAC when audio is
+                    enabled.
+                  </small>
+                )}
+                <label className="field">
+                  Resolution
                   <select
                     value={resolution}
                     onChange={(e) => {
@@ -663,8 +688,9 @@ export default function MediaEditor({
                   </select>
                 </label>
                 <small>
-                  {container} · {((end - start) / rate).toFixed(2)} seconds. Export up to 120
-                  seconds at a time. Keep this tab visible. Audio is optional.
+                  {container} · {((end - start) / rate).toFixed(2)} seconds.
+                  Export up to 120 seconds at a time. Keep this tab visible.
+                  Audio is optional.
                 </small>
               </>
             ) : (
@@ -678,7 +704,7 @@ export default function MediaEditor({
                       invalidate();
                     }}
                   >
-                    {["PNG", "JPEG", "WebP"].map((f) => (
+                    {["PNG", "JPEG", "WebP", "BMP"].map((f) => (
                       <option key={f}>{f}</option>
                     ))}
                   </select>
@@ -693,7 +719,7 @@ export default function MediaEditor({
                     invalidate();
                   }}
                 />
-                {format !== "PNG" && (
+                {format !== "PNG" && format !== "BMP" && (
                   <Range
                     name="Quality"
                     value={quality}
@@ -759,7 +785,7 @@ export default function MediaEditor({
           {compare
             ? "Original"
             : movie
-              ? container+" · " + (sound ? "audio" : "silent")
+              ? container + " · " + (sound ? "audio" : "silent")
               : Math.round((bounds.width * factor) / 100) +
                 " × " +
                 Math.round((bounds.height * factor) / 100) +
@@ -779,7 +805,7 @@ export default function MediaEditor({
             onClick={() => void output()}
           >
             <Download size={17} />
-            {movie ? "Export "+container : "Download " + format}
+            {movie ? "Export " + container : "Download " + format}
           </button>
         )}
       </div>

@@ -1,6 +1,6 @@
 import {PDFArray,PDFDict,PDFDocument,PDFName,PDFRawStream,type PDFObject} from "pdf-lib";
 
-const maxFileBytes=25_000_000;
+import { MAX_FILE_BYTES as maxFileBytes } from "../lib/file-limits";
 const maxPages=80;
 const name=PDFName.of;
 const readOptions={throwOnInvalidObject:true,updateMetadata:false};

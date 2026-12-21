@@ -100,24 +100,30 @@ export function BatchControls({
     try {
       if (!file.size || file.size > maxBatchInput)
         throw Error("Choose a nonempty file up to 1 MB.");
-      if (/\.xlsx$/i.test(file.name)) {
+      if (/\.(xlsx|ods)$/i.test(file.name)) {
         const { xlsxBook } = await import("@/engine/office");
-        const book = await xlsxBook(await file.arrayBuffer());
+        const book = await (
+          /\.ods$/i.test(file.name)
+            ? (await import("@/engine/open-document")).odsBook
+            : xlsxBook
+        )(await file.arrayBuffer());
         setSheets(book);
         await loadSheet(book, 0);
         return;
       }
       const text = await readUtf8File(file);
       if (text.includes("\0"))
-        throw Error("Choose UTF-8 text, CSV, TSV or JSON.");
+        throw Error("Choose UTF-8 text, CSV, TSV, JSON or JSON Lines.");
       setFormat(
         file.name.toLowerCase().endsWith(".tsv")
           ? "tab"
-          : file.name.toLowerCase().endsWith(".json")
-            ? "json"
-            : file.name.toLowerCase().endsWith(".psv")
-              ? "pipe"
-              : "comma",
+          : /\.(ndjson|jsonl)$/i.test(file.name)
+            ? "jsonl"
+            : file.name.toLowerCase().endsWith(".json")
+              ? "json"
+              : file.name.toLowerCase().endsWith(".psv")
+                ? "pipe"
+                : "comma",
       );
       setSource(text);
     } catch (e) {
@@ -174,9 +180,10 @@ export function BatchControls({
               <option value="semicolon">Semicolon</option>
               <option value="pipe">Pipe</option>
               <option value="json">JSON array</option>
+              <option value="jsonl">JSON Lines</option>
             </select>
           </label>
-          {format !== "json" && (
+          {format !== "json" && format !== "jsonl" && (
             <label>
               <input
                 type="checkbox"
@@ -213,7 +220,7 @@ export function BatchControls({
           type="file"
           ref={input}
           aria-label="Import batch file"
-          accept=".csv,.tsv,.json,.txt,.psv,.xlsx"
+          accept=".csv,.tsv,.json,.jsonl,.ndjson,.txt,.psv,.xlsx,.ods"
           onChange={(e) => {
             const file = e.target.files?.[0];
             if (file) void load(file);
@@ -265,9 +272,9 @@ export function BatchControls({
           </p>
         )}
         <small>
-          Import XLSX, CSV, TSV, pipe-separated text or JSON up to 1 MB. Rows
-          stay in memory. Export results as a spreadsheet or download generated
-          files as a ZIP.
+          Import XLSX, ODS, CSV, TSV, pipe-separated text, JSON or JSON Lines up
+          to 1 MB. Rows stay in memory. Export results as a spreadsheet or
+          download generated files as a ZIP.
         </small>
       </fieldset>
     </details>

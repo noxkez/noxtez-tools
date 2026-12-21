@@ -1,8 +1,9 @@
 "use client";
+import { LOCAL_COPY_BYTES, LOCAL_DRAFT_BYTES } from "./file-limits";
 
 const database="noxtez-tool-browser-drafts";
 const storeName="drafts";
-export const persistentToolDraftLimits={files:12,perToolBytes:25_000_000,totalBytes:100_000_000,drafts:12};
+export const persistentToolDraftLimits={files:12,perToolBytes:LOCAL_COPY_BYTES,totalBytes:LOCAL_DRAFT_BYTES,drafts:12};
 const textLimit=250_000;
 
 export type PersistentToolDraft={tool:string;revision:string;files:File[];text:string;values:Record<string,string>};
@@ -41,7 +42,7 @@ function draftFields(input:DraftInput) {
   const safeValues=Object.fromEntries(Object.entries(values).filter(([k,v])=>/^[a-zA-Z0-9_-]{1,80}$/.test(k)&&typeof v==="string"&&v.length<=3000));
   const textBytes=new Blob([JSON.stringify({text,values:safeValues})]).size;
   const bytes=files.reduce((sum,file)=>sum+file.size,0)+textBytes;
-  if(textBytes>textLimit||bytes>persistentToolDraftLimits.perToolBytes)throw new Error("This draft is too large. Keep up to 25 MB per tool, including its options.");
+  if(textBytes>textLimit||bytes>persistentToolDraftLimits.perToolBytes)throw new Error("This draft is too large. Keep up to " + LOCAL_COPY_BYTES/1e6 + " MB per tool, including its options.");
   return {files,text,values:safeValues,bytes};
 }
 

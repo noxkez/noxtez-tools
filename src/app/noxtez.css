@@ -284,6 +284,11 @@ body .nx .button-primary:hover {
   font-size: 13px;
   white-space: nowrap;
 }
+.nx .nav-categories .nav-link[href$="/business"] > span {
+  min-width: 0;
+  white-space: normal;
+  line-height: 1.23;
+}
 .nx .nav-categories .nav-link svg {
   height: 17px;
   width: 17px;

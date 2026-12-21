@@ -1,4 +1,5 @@
 "use client";
+import { LOCAL_COPY_BYTES } from "./file-limits";
 
 export type WorkbenchStep = {id:string;options?:Record<string,string|number|boolean>};
 export type WorkbenchCopy = {revision:string;planRevision:string;file:File;steps:WorkbenchStep[]};
@@ -8,7 +9,7 @@ const storeName="copies";
 const copyKey="current";
 const channelName="noxtez:workbench-copy";
 const localEvent="noxtez:workbench-copy-changed";
-const maxBytes=25_000_000;
+const maxBytes=LOCAL_COPY_BYTES;
 const maxSteps=10;
 
 // Only recognized operation IDs and bounded, non-private numeric parameters persist.
@@ -67,7 +68,7 @@ export function watchWorkbenchCopy(listener:()=>void){
 }
 export const readWorkbenchCopy=()=>copyTransaction("readonly",(_store,current)=>current);
 export async function saveWorkbenchCopy(file:File,steps:WorkbenchStep[],expectedRevision:string|null){
-  if(!(file instanceof File)||file.size>maxBytes)throw new Error("This file exceeds the 25 MB browser copy limit.");
+  if(!(file instanceof File)||file.size>maxBytes)throw new Error("This file exceeds the " + LOCAL_COPY_BYTES/1e6 + " MB browser copy limit.");
   const next=await copyTransaction("readwrite",(store,current)=>{
     if((current?.revision??null)!==expectedRevision)return null;
     const copy:WorkbenchCopy={revision:crypto.randomUUID(),planRevision:crypto.randomUUID(),file,steps:safeWorkbenchSteps(steps)};

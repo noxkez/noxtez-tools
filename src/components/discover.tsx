@@ -1,4 +1,5 @@
 "use client";
+import { LOCAL_COPY_BYTES } from "@/lib/file-limits";
 import { ActionGlyph } from "./action-glyph";
 import { HomeSupport } from "./home-support";
 import { DropScene } from "./drop-scene";
@@ -275,7 +276,7 @@ export function UniversalDrop() {
           {ready&&<div>
             <p className={tray.privacy}>{isSaved?"This tray is saved in this browser.":saved?"These changes aren’t in your saved browser copy.":"Optional: save this tray to reopen it in another tab."}</p>
             {!isSaved&&<button className="button button-outline action-small" type="button" disabled={busy||!canSave} onClick={()=>void save()}>{saved?"Update saved tray":"Save tray in this browser"}</button>}
-            {!canSave&&<p className={tray.privacy}>The browser copy is limited to 25 MB total.</p>}
+            {!canSave&&<p className={tray.privacy}>The browser copy is limited to {fileSize(homeTrayMaxBytes)} total.</p>}
             {saved&&<button className="button button-outline action-small" type="button" disabled={busy} onClick={()=>void clear(true)}>Forget saved tray</button>}
             <p className={tray.privacy}>Files in this tray are kept locally for refresh in this tab. Pasted text is not kept automatically. Clear tray or clear site data to remove browser copies. Nothing is uploaded.</p>
           </div>}
@@ -291,7 +292,7 @@ export function UniversalDrop() {
             const matches=perFile[index];
             return <div className={"drop-file-tools "+tray.suggestions} role="group" aria-label={"Tools for "+item.file.name} key={item.file.name+"-"+index}>
               {items.length>1&&<h4>{item.file.name}</h4>}
-              {item.file.size<=25_000_000&&item.inspected.format&&!item.inspected.issue&&workbenchFormats.has(item.inspected.format)&&<button type="button" className={"button match-action "+tray.action+" tone-green"} aria-label="Open in Workbench" disabled={busy} onClick={()=>void openWorkbench(item)}>
+              {item.file.size<=LOCAL_COPY_BYTES&&item.inspected.format&&!item.inspected.issue&&workbenchFormats.has(item.inspected.format)&&<button type="button" className={"button match-action "+tray.action+" tone-green"} aria-label="Open in Workbench" disabled={busy} onClick={()=>void openWorkbench(item)}>
                 <span className={tray.actionIcon} aria-hidden="true"><Workflow size={19}/></span>
                 <span className={tray.actionCopy}><strong>Open in Workbench</strong><span>Inspect, chain fixes, and export on this device.</span></span>
 

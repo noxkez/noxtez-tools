@@ -6,7 +6,7 @@ test("owner can add ad slots and the new capacity appears on the homepage",async
   await page.getByLabel("Password",{exact:true}).fill("synthetic-password-owner-test");
   await page.getByLabel("Authenticator code").fill("123456");
   await page.getByRole("button",{name:"Sign in",exact:true}).click();
-  await page.getByRole("button",{name:"Sponsors",exact:true}).click();
+  await page.getByLabel("Owner section",{exact:true}).selectOption("Sponsors");
   const form=page.getByRole("form",{name:"Homepage ad slots"});
   const capacity=form.getByLabel("Homepage slots (0–24)");
   await expect(capacity).toBeVisible();

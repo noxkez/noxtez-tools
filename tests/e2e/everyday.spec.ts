@@ -116,7 +116,7 @@ test("owner signs in from localhost with same-port origin and a spaced code", as
   await page.getByLabel("Password",{exact:true}).fill("synthetic-password-owner-test");
   await page.getByLabel("Authenticator code").fill("123 456");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Sponsors", exact: true })).toBeVisible();
+  await expect(page.getByLabel("Owner section", { exact: true })).toBeVisible();
   await page.getByText("Sign out", { exact: true }).click();
   await expect(page.getByLabel("Owner email")).toBeVisible();
 });

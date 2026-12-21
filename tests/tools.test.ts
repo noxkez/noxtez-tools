@@ -1,3 +1,4 @@
+import {MAX_FILE_BYTES} from "../src/lib/file-limits";
 import {workflowTools} from "../src/lib/directory/workflows";
 import {videoTools} from "../src/lib/directory/video";
 import { studioTools } from "../src/lib/directory/studio";
@@ -120,7 +121,7 @@ test("malformed and oversized files, malformed input, and invalid ranges fail sa
   await assert.rejects(start("json-format","{broken"),SyntaxError);
   await assert.rejects(start("pdf-info","",{},[new File(["%PDF-foobar"],"bad.pdf")]),/valid PDF file/);
   await assert.rejects(start("pdf-merge","",{},[await pdf(1)]),/at least two/);
-  await assert.rejects(validateFiles(tools.find(tool => tool.id==="checksum")!,[new File([new Uint8Array(25_000_001)],"large")]),/size limit/);
+  await assert.rejects(validateFiles(tools.find(tool => tool.id==="checksum")!,[new File([new Uint8Array(MAX_FILE_BYTES+1)],"large")]),/size limit/);
   await assert.rejects(start("base64","wyg=",{mode:"Decode"}),/valid standard Base64/);
   await assert.rejects(start("timestamp","2025-02-30T00:00:00Z",{mode:"ISO to seconds"}),/valid ISO datetime/);
   await assert.rejects(start("percentage","",{mode:"Part as percent",b:"0"}),/nonzero/);

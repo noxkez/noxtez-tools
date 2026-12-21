@@ -1,6 +1,8 @@
 "use client";
 import {ExportCenter} from "../export-center";
 import {useEffect,useState} from "react";
+import {odsBook,odtText} from "@/engine/open-document";
+import {detectFile} from "@/lib/files";
 import {docxText,xlsxBook,sheetCsv,type SheetCell} from "@/engine/office";
 import {Copy,save,errorText,type EditorProps} from "./common";
 
@@ -18,12 +20,13 @@ export default function OfficeEditor({id,files}:EditorProps){
     let active=true;
     (async()=>{
       try{
+        const format=await detectFile(file);
         const bytes=await file.arrayBuffer();
         if(workbook){
-          const result=await xlsxBook(bytes);
+          const result=await (format==="ODS"?odsBook:xlsxBook)(bytes);
           if(active)setSheets(result);
         }else{
-          const result=await docxText(bytes);
+          const result=await (format==="ODT"?odtText:docxText)(bytes);
           if(active){setText(result);setBusy(false);}
         }
       }catch(error){if(active){setError(errorText(error));setBusy(false);}}
@@ -38,7 +41,7 @@ export default function OfficeEditor({id,files}:EditorProps){
     return ()=>{active=false;};
   },[sheets,selected]);
   if(!file)return null;
-  const name=file.name.replace(/\.(?:xlsx|docx)$/i,"");
+  const name=file.name.replace(/\.(?:xlsx|docx|ods|odt)$/i,"");
   const shownCols=Math.min(rows?.[0]?.length??0,12);
   return <div className="visual-settings" style={{minWidth:0}} aria-label={workbook?"Workbook results":"Extracted document"}>
     {sheets.length>0&&<label>Worksheet <select value={selected} onChange={e=>{

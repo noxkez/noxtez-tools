@@ -59,7 +59,7 @@ export function PdfExport({
           );
         return;
       }
-      const extract = format === "TXT" || format === "DOCX";
+      const extract = format === "TXT" || format === "DOCX" || format === "ODT";
       const images: Record<string, Uint8Array> = {};
       const content: string[] = [];
       let total = 0;
@@ -105,16 +105,16 @@ export function PdfExport({
       if (extract) {
         if (!content.some(Boolean))
           throw Error("No selectable text. Run OCR on a scan first.");
-        if (format === "DOCX") {
+        if (format === "DOCX" || format === "ODT") {
           const { exportReport } = await import("@/engine/result-exports");
           const report = await exportReport(
             {
               title: "Pages " + first + "–" + last,
               text: content.join("\n\n"),
             },
-            "DOCX",
+            format,
           );
-          if (!stop.current) save(prefix + ".docx", report);
+          if (!stop.current) save(prefix + "." + format.toLowerCase(), report);
         } else save(prefix + ".txt", content.join("\n\n\f\n\n"));
         return;
       }
@@ -176,9 +176,11 @@ export function PdfExport({
           <label className="field">
             File format
             <select value={format} onChange={(e) => pick(e.target.value)}>
-              {["PNG", "JPEG", "WebP", "PDF", "TXT", "DOCX"].map((f) => (
-                <option key={f}>{f}</option>
-              ))}
+              {["PNG", "JPEG", "WebP", "BMP", "PDF", "TXT", "DOCX", "ODT"].map(
+                (f) => (
+                  <option key={f}>{f}</option>
+                ),
+              )}
             </select>
           </label>
           <div className="export-numbers">
@@ -213,7 +215,7 @@ export function PdfExport({
           >
             All pages
           </button>
-          {format === "TXT" || format === "DOCX" ? (
+          {format === "TXT" || format === "DOCX" || format === "ODT" ? (
             <small>
               Extract selectable text. Images and signatures are excluded.
             </small>

@@ -12,7 +12,21 @@ import { parsePublicContactUpdate,PUBLIC_CONTACT_KEY,readContactSettings } from 
 export async function ownerState(db:Database) {
   const [roomList,sponsors,reports,tools,categories,content,audit,usage,metrics,tez,inquiries,homeSlots,contact] = await Promise.all([
     rooms(db,true),
-    db.query("SELECT s.id,s.slot,s.placement,s.name,s.description,s.logo,s.destination,s.starts_at::text,s.ends_at::text,s.active,coalesce(sum(m.impressions),0)::text AS impressions,coalesce(sum(m.clicks),0)::text AS clicks FROM noxtez.sponsors s LEFT JOIN noxtez.sponsor_metrics m ON m.sponsor_id=s.id GROUP BY s.id ORDER BY s.starts_at DESC LIMIT 100"),
+    // Keep current and next homepage bookings visible even when the latest
+    // campaigns are all elsewhere or scheduled far into the future.
+    db.query(`WITH recent AS (
+        SELECT id FROM noxtez.sponsors ORDER BY starts_at DESC,id LIMIT 100
+      ), booked AS (
+        SELECT DISTINCT ON (slot, (starts_at>now())) id FROM noxtez.sponsors
+        WHERE active AND placement='home' AND ends_at>now()
+        ORDER BY slot,(starts_at>now()),starts_at,id
+      )
+      SELECT s.id,s.slot,s.placement,s.name,s.description,s.logo,s.destination,
+        s.starts_at::text,s.ends_at::text,s.active,
+        coalesce(sum(m.impressions),0)::text AS impressions,coalesce(sum(m.clicks),0)::text AS clicks
+      FROM noxtez.sponsors s LEFT JOIN noxtez.sponsor_metrics m ON m.sponsor_id=s.id
+      WHERE s.id IN (SELECT id FROM recent UNION SELECT id FROM booked)
+      GROUP BY s.id ORDER BY s.starts_at DESC,s.id`),
     db.query("SELECT r.id::text,r.message_id::text,r.reason,r.created_at::text,m.body,m.room_slug,m.author_id,m.hidden,p.username FROM noxtez.reports r JOIN noxtez.messages m ON m.id=r.message_id JOIN noxtez.profiles p ON p.id=m.author_id WHERE r.reviewed_at IS NULL ORDER BY r.id DESC LIMIT 100"),
     db.query("SELECT slug,enabled,featured FROM noxtez.tool_settings"),
     db.query("SELECT slug,enabled FROM noxtez.category_settings"),

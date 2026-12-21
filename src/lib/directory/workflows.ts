@@ -1,7 +1,7 @@
 import type {Definition} from "../catalog";
 
 export const workflowTools:Definition[]=[
-  {id:"image-collage",title:"Photo Collage Maker",category:"image",icon:"image",studio:"image-collage",input:"file",formats:["PNG","JPEG","WebP"],multiple:true,maxFiles:12,output:"PNG / JPEG / WebP",
+  {id:"image-collage",title:"Photo Collage Maker",category:"image",icon:"image",studio:"image-collage",input:"file",formats:["PNG","JPEG","WebP","BMP","GIF"],multiple:true,maxFiles:12,output:"PNG / JPEG / WebP / BMP",
   description:"Arrange photos into a grid with adjustable spacing, framing and backgrounds.",keywords:"layout photo grid combine images picture collage side by side montage",guide:"Add up to twelve images. Reorder the tiles, adjust the layout and export a single picture."},
   {id:"pdf-create",title:"Create Blank PDF",category:"pdf",icon:"pdf",studio:"advanced",output:"PDF",description:"Start a new PDF, add pages, type text, place pictures and sign.",keywords:"new empty document create blank page write letter a4",guide:"Start with a blank A4 page, add text, images or signatures, then save your new document."},
 
@@ -13,10 +13,10 @@ export const workflowTools:Definition[]=[
     keywords:"srt webvtt vtt captions subtitles shift delay convert quality check reading speed creator",
     guide:"Open or paste SRT or WebVTT. Shift timing, use two sync points for gradual drift or correct an individual cue. Export captions or a full QA CSV. This works with existing captions; it does not transcribe or translate.",output:"SRT / WebVTT and QA CSV"},
   { id:"prompt-output-eval", title:"Prompt Output Eval", category:"developer", description:"Compare pre-generated model outputs against test cases and estimate token costs using your own rates.", keywords:"ai model llm prompt eval evaluation compare benchmark baseline candidate token cost tracking json assertions test", guide:"Paste or open a UTF-8 JSON array with a rule and two pre-generated responses per case. Compare the passes and regressions. Optionally enter your price per million input and output tokens, then download the report.", studio:"prompt-output-eval", output:"JSON report" },
-  {id:"sales-analysis",title:"Sales Trend Analyzer",category:"data",icon:"chart",studio:"sales-analysis",input:"file",formats:["CSV","XLSX"],maxInputBytes:8_000_000,
+  {id:"sales-analysis",title:"Sales Trend Analyzer",category:"data",icon:"chart",studio:"sales-analysis",input:"file",formats:["CSV","XLSX","ODS"],maxInputBytes:8_000_000,
    description:"Compare sales across two periods and see which groups drove the observed change.",
-   keywords:"Shopify sales orders Tally voucher Excel spreadsheet revenue week drop period report compare business analytics dashboard",
-   guide:"Import an Excel workbook or delimited table, confirm date and amount columns, then select a comparison period. A Shopify Orders export and a mapped Tally export have dedicated safeguards. Compare daily totals, inspect coverage and export the breakdown as CSV. The results describe observed changes, not their causes.",
+   keywords:"Shopify sales orders Tally voucher Excel ODS spreadsheet revenue week drop period report compare business analytics dashboard",
+   guide:"Import Excel, OpenDocument or delimited data, confirm date and amount columns, then select a comparison period. A Shopify Orders export and a mapped Tally export have dedicated safeguards. Compare daily totals, inspect coverage and export the breakdown as CSV. The results describe observed changes, not their causes.",
    output:"Sales breakdown, findings and analysis CSV"},
   {id:"regional-text",title:"Regional Text Inspector",category:"text",icon:"text",studio:"regional-text",
    description:"Find mixed writing systems and invisible marks; preview Unicode normalization without editing the original.",
