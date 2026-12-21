@@ -146,7 +146,7 @@ export function Community() {
         {history.before && <button className="button button-outline action-small" onClick={() => void load(history.before!)}>Load older messages</button>}
         {older && <button className="button button-outline action-small newest" onClick={() => void load()}>Newest messages</button>}
         {history.messages.length === 0 && <div className="chat-empty"><MessageCircle size={35}/><h3>{search ? "No matches" : "Welcome to "+activeRoom?.title}</h3><p>{search ? "Try a shorter phrase." : "Start the conversation in this public room."}</p></div>}
-        {history.messages.map(item => <article className="chat-message" key={item.id}>
+        {history.messages.map(item => <article className="chat-message" data-own={item.author_id===me?.id} key={item.id}>
           <Avatar id={item.author_id} name={item.display_name} theme={item.avatar}/>
           <div className="chat-message-main">
             <div className="chat-byline"><Link href={"/community/profile/"+item.username}><b>{item.display_name}</b> <span>@{item.username}</span></Link><time dateTime={new Date(item.created_at).toISOString()}>{new Intl.DateTimeFormat(undefined,{ dateStyle:"short",timeStyle:"short" }).format(new Date(item.created_at))}</time></div>
@@ -163,7 +163,12 @@ export function Community() {
       </div>
       {unread && <button className="button button-outline unread" onClick={() => void load()}>Show latest messages</button>}
       <form className="chat-compose" onSubmit={send}>{reply && <div className="chat-reply"><span>Replying to @{reply.username}</span><button type="button" className="icon-button" aria-label="Cancel reply" onClick={() => setReply(null)}><X size={15}/></button></div>}
-        {selectable ? <div><input id="community-message" aria-label="Write a message" placeholder={"Message #"+room} maxLength={1500} value={message} onChange={event => setMessage(event.target.value)}/><button className="button button-primary" type="submit" disabled={!message.trim() || pending}><Send size={16}/> Send</button></div> : <p className="muted small">{me?.suspended ? "Your community identity is suspended." : "Choose a username to participate. Messages are public."}</p>}
+        {selectable ? <div><textarea rows={2} onKeyDown={event=>{
+          if(event.key==="Enter" && !event.shiftKey && !event.nativeEvent.isComposing && !window.matchMedia("(pointer: coarse)").matches){
+            event.preventDefault();
+            if(message.trim() && !pending) event.currentTarget.form?.requestSubmit();
+          }
+        }} id="community-message" aria-label="Write a message" placeholder={"Message #"+room+" · Text only"} maxLength={1500} value={message} onChange={event => setMessage(event.target.value)}/><button className="button button-primary" type="submit" disabled={!message.trim() || pending}><Send size={16}/> Send</button></div> : <p className="muted small">{me?.suspended ? "Your community identity is suspended." : "Choose a username to participate. Messages are public."}</p>}
         {notice && <p className="muted small" role="status">{notice}</p>}
         {error && <p className="form-error" role="alert">{error}</p>}
       </form></>}

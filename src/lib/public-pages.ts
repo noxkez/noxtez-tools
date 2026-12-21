@@ -95,6 +95,7 @@ export function catalogPaths(list: readonly Tool[], tez: boolean) {
   const active = new Set(list.map((t) => t.category));
   return [
     ...Object.keys(destinations).filter((path) => {
+      if (path === "/workbench" || path === "/community") return false;
       if (path === "/tez") return tez;
       if (path === "/workflows/csv-cleanup")
         return ids.has("csv-dedupe") && ids.has("csv-to-json");

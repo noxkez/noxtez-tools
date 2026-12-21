@@ -11,7 +11,7 @@ test("crawlers see complete cards in raw HTML and fetch the exact public JPEG", 
     ["/tools/pdf-merge", "facebookexternalhit/1.1"],
     ["/tools/image-convert", "WhatsApp/2.24"],
     ["/categories/data", "LinkedInBot/1.0"],
-    ["/workbench", "Slackbot-LinkExpanding 1.0"],
+    ["/tools", "Slackbot-LinkExpanding 1.0"],
     ["/workflows/csv", "Twitterbot"],
     ["/about", "Twitterbot"],
   ]) {
@@ -73,12 +73,12 @@ test("robots, sitemap and private pages use consistent indexing signals", async 
     "/",
     "/workflows/csv",
     "/workflows/csv-cleanup",
-    "/workbench",
+    "/tools",
     "/tools/pdf-editor",
     "/categories/pdf",
   ])
     expect(links).toContain(new URL(url, baseURL).href);
-  for (const url of ["/owner", "/recent", "/settings", "/saved"]) {
+  for (const url of ["/community", "/workbench", "/owner", "/recent", "/settings", "/saved"]) {
     expect(links).not.toContain(new URL(url, baseURL).href);
     const html = await (
       await request.get(url, { headers: { "User-Agent": "Twitterbot" } })

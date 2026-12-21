@@ -65,8 +65,12 @@ export function Preferences(){
  read();window.addEventListener("noxtez:prefs",read);return ()=>window.removeEventListener("noxtez:prefs",read);},[rows,personal]);
  async function apply(key:string,value:string){
   try{
+    if(key==="theme"){
+      document.documentElement.dataset.theme=value;
+      setScheme(value);
+      window.dispatchEvent(new Event("noxtez:prefs"));
+    }
     localStorage.setItem("noxtez:"+key,value);
-    if(key==="theme")document.documentElement.dataset.theme=value;
     if(value==="0"&&key==="history"){localStorage.setItem("noxtez:copies","0");await clearLocal();}
     if(value==="0"&&key==="copies")await dropCopies();
     window.dispatchEvent(new Event("noxtez:prefs"));setNote("Preferences saved.");

@@ -66,12 +66,15 @@ const readPublicSnapshot=publicDatabaseRead("public_metadata_unavailable",async(
   return {catalog:applyCatalogRules(row),tez:presentTez(row.tez_rules,true),fresh:true};
 },()=>({catalog:lastPublicCatalog??defaultCatalog,tez:unavailableTez,fresh:false}));
 
-// React's request cache shares this read among layout, metadata and route
-// consumers in one SSR request, not across Worker requests.
+// Only completed public data can cross Worker request boundaries.
+let recentPublic: {until:number; value:Awaited<ReturnType<typeof readPublicSnapshot>>}|undefined;
 const getPublicSnapshot = cache(async () => {
   if (!databaseConfigured()) return {catalog:defaultCatalog,tez:presentTez(null,false)};
   await connection();
+  const reuse = process.env.NODE_ENV==="production" && !process.env.NOXTEZ_LOCAL_DB;
+  if(reuse && recentPublic && recentPublic.until>Date.now()) return recentPublic.value;
   const snapshot=await readPublicSnapshot();
+  if(reuse && snapshot.fresh) recentPublic={until:Date.now()+10000,value:snapshot};
   if(snapshot.fresh)lastPublicCatalog=snapshot.catalog;
   return snapshot;
 });

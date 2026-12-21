@@ -20,7 +20,7 @@ test("each published destination gets one absolute share URL and a distinct card
   const paths = catalogPaths(tools, true);
   assert.equal(
     new Set(paths).size,
-    tools.length + categories.length + Object.keys(destinations).length,
+    tools.length + categories.length + Object.keys(destinations).length - 2,
   );
   assert.equal(new Set(paths.map(cardPath)).size, paths.length);
   for (const path of paths)
@@ -74,7 +74,10 @@ test("sitemap follows owner settings and excludes private and unavailable pages"
     "/workflows/csv-cleanup",
   ])
     assert.ok(!hidden.includes(path), path);
-  assert.ok(hidden.includes("/workbench"));
+  for (const path of ["/workbench", "/community"] as const) {
+    assert.ok(!hidden.includes(path));
+    assert.deepEqual(destinationMetadata(path).robots,{index:false,follow:true});
+  }
   assert.deepEqual(
     catalogPaths([], false).filter((path) => path.startsWith("/categories/")),
     [],

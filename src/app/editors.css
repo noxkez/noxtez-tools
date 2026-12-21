@@ -71,10 +71,10 @@
   display: none;
 }
 .nx :is(.sidebar, .mobile-drawer, .topbar, .coffee-strip) button.coffee-nav {
-  background: linear-gradient(115deg, #ffde68, #ffbf35);
-  border: 1px solid #ffcb47;
-  box-shadow: 0 3px 9px #bb80131c;
-  color: #251a05;
+  background: var(--coffee-fill);
+  border: 1px solid var(--coffee-edge);
+  box-shadow: 0 3px 9px #00967d20;
+  color: #062f2b;
   display: inline-flex;
   gap: 9px;
   align-items: center;
@@ -1371,3 +1371,38 @@
     color: black !important;
   }
 }
+
+:root {
+  --coffee-fill: linear-gradient(120deg,#a2f7dc,#51dec4);
+  --coffee-edge: #3fcbae;
+}
+html[data-theme="light"] {color-scheme: light; --canvas:#fff; --surface:#fff; --ink:#151623}
+html[data-theme="dark"] {color-scheme: dark; --canvas:#000; --surface:#111216; --ink:#f6f6fa}
+html[data-theme] body,html[data-theme] .nx,html[data-theme] .nx .workspace {
+  background-color:var(--canvas);
+  color:var(--ink);
+}
+.nx .coffee-footer {background:var(--coffee-fill);color:#062f2b;border-color:var(--coffee-edge)}
+.nx .chat-log {background:var(--panel);padding:clamp(10px,2vw,24px);overscroll-behavior:contain}
+.nx .chat-message {gap:10px;margin:0 0 18px;align-items:flex-start}
+.nx .chat-message-main {flex:0 1 auto;max-width:min(85%,640px)}
+.nx .chat-message[data-own=true] {flex-direction:row-reverse}
+.nx .chat-message[data-own=true] :is(.chat-byline,.chat-message-actions){justify-content:flex-end}
+.nx .chat-message-body {
+  width:fit-content;max-width:100%;padding:10px 14px;border-radius:4px 17px 17px;
+  border:1px solid var(--line);background:var(--surface);line-height:1.55;font-size:15px;margin-top:5px
+}
+.nx [data-own=true] .chat-message-body {
+  background:var(--accent-soft);border-color:transparent;border-radius:17px 4px 17px 17px;margin-left:auto
+}
+.nx .chat-message-actions button {min-width:32px;min-height:32px;border-radius:12px;background:var(--surface)}
+.nx .chat-message-actions button[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent)}
+.nx .chat-compose textarea {
+  flex:1;min-width:0;min-height:50px;max-height:15dvh;resize:vertical;
+  padding:10px 14px;border:1px solid var(--line);border-radius:15px;
+  background:var(--soft);color:var(--ink);font:inherit;font-size:16px
+}
+.nx .chat-compose textarea:focus {outline:2px solid var(--focus)}
+.nx .chat-compose button[type=submit] {min-height:48px;border-radius:14px}
+.nx .room-links button[aria-pressed=true]{background:var(--accent-soft);color:var(--accent);font-weight:700}
+.nx .tool-heading .tool-actions {flex-wrap:wrap}

@@ -53,7 +53,10 @@ export function pageMetadata(
 }
 export function destinationMetadata(path: keyof typeof destinations) {
   const [title, description, alt] = destinations[path];
-  return pageMetadata(path, title, description, alt);
+  const metadata = pageMetadata(path, title, description, alt);
+  if (path === "/workbench" || path === "/community")
+    metadata.robots = { index: false, follow: true };
+  return metadata;
 }
 
 const featured: Record<string, [string, string]> = {
