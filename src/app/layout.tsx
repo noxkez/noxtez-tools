@@ -23,7 +23,8 @@ export const metadata: Metadata = {
   description:"Free browser-based PDF, image, code, data and productivity tools in one private workspace.",
   manifest:"/manifest.webmanifest",
   icons:{ icon:"/icon.svg", apple:"/app-icon-192.png" },
-  openGraph:{ type:"website",siteName:brand }
+  applicationName:brand,
+  verification:process.env.GOOGLE_SITE_VERIFICATION ? {google:process.env.GOOGLE_SITE_VERIFICATION}:undefined
 };
 const theme = "try{document.documentElement.dataset.theme=localStorage.getItem('noxtez:theme')||'system'}catch{}";
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

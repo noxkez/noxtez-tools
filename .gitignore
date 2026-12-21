@@ -15,3 +15,4 @@ next-env.d.ts
 public/engines/
 
 test-results-everyday/
+public/share/

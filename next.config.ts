@@ -4,6 +4,14 @@ const config: NextConfig = {
   poweredByHeader: false,
   devIndicators: false,
   serverExternalPackages: ["@electric-sql/pglite", "postgres"],
+  async redirects() {
+    // Only canonicalize the production hosts. Keep preview and local origins independent.
+    const canonical = {source:"/:path*",destination:"https://noxtez.com/:path*",permanent:true};
+    return [
+      {...canonical, has:[{type:"host", value:"www\\.noxtez\\.com"}]},
+      {...canonical, has:[{type:"host", value:"noxtez\\.com"},{type:"header",key:"x-forwarded-proto",value:"http"}]},
+    ];
+  },
   async headers() {
     return [{ source: "/:path*", headers: [
       { key: "X-Content-Type-Options", value: "nosniff" },

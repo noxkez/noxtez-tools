@@ -1,12 +1,9 @@
+import {destinationMetadata} from "@/lib/seo";
 import Link from "next/link";
 import { ChevronRight, Workflow } from "lucide-react";
 import { FileWorkbench } from "@/components/file-workbench";
 
-export const metadata = {
-  title: "Private File Workbench",
-  description: "Inspect a file, chain local fixes and conversions, and download the result without uploading the file.",
-  alternates: { canonical: "/workbench" },
-};
+export const metadata = destinationMetadata("/workbench");
 
 export default function WorkbenchPage() {
   return <>

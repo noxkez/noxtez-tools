@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import {destinationMetadata} from "@/lib/seo";
 import Link from "next/link";
 import { ChevronRight, Table2 } from "lucide-react";
 import { toolPath } from "@/lib/catalog";
@@ -11,11 +11,7 @@ const groups = [
   { title:"Convert & share", description:"Change CSV separators or move data between CSV, JSON and PDF.", ids:["csv-delimiters","csv-to-json","json-to-csv","csv-pdf"] },
 ] as const;
 
-export const metadata: Metadata = {
-  title:"CSV tools by task",
-  description:"Find a browser-based tool to clean, compare or convert CSV files.",
-  alternates:{ canonical:"/workflows/csv" },
-};
+export const metadata = destinationMetadata("/workflows/csv");
 
 export default async function CsvGateway() {
   const catalog = new Map((await publicCatalog()).filter(tool => tool.category === "data").map(tool => [tool.id,tool]));

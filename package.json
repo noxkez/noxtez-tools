@@ -7,8 +7,8 @@
   },
   "packageManager": "pnpm@11.25.0",
   "scripts": {
-    "dev": "node scripts/local-assets.mjs && next dev --webpack",
-    "build": "node scripts/local-assets.mjs && next build --webpack",
+    "dev": "node scripts/local-assets.mjs && node --import tsx scripts/share-cards.tsx --dev && next dev --webpack",
+    "build": "node scripts/local-assets.mjs && node --import tsx scripts/share-cards.tsx && next build --webpack",
     "start": "next start",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "node scripts/local-assets.mjs && tsx --test tests/*.test.ts",
@@ -63,6 +63,7 @@
     "@types/qrcode": "^1.5.5",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
+    "sharp": "0.35.6",
     "tailwindcss": "^4.1.0",
     "tsx": "^4.20.0",
     "typescript": "^5.9.0"

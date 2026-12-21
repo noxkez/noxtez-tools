@@ -1,3 +1,4 @@
+import {destinationMetadata} from "@/lib/seo";
 import { publicBoard } from "@/server/sponsors";
 import { sponsorshipSlot } from "@/lib/contact-links";
 import { contactEmailHref } from "@/lib/contact-destinations";
@@ -37,7 +38,7 @@ function find(info:string) { return Object.hasOwn(pages,info) ? pages[info as ke
 export function generateStaticParams() { return Object.keys(pages).map(info => ({info})); }
 export async function generateMetadata({params}:Props) {
   const {info} = await params,page = find(info);
-  return page ? { title:page.title,description:page.summary,alternates:{canonical:"/"+info} } : {};
+  return page ? destinationMetadata(("/"+info) as "/about"|"/terms"|"/contact"|"/privacy") : {robots:{index:false}};
 }
 export default async function InfoPage({params,searchParams}:Props) {
   const {info} = await params,page = find(info);

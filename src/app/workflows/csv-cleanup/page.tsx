@@ -1,10 +1,11 @@
+import {destinationMetadata} from "@/lib/seo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronRight,Workflow } from "lucide-react";
 import { ToolWorkspace } from "@/components/tool-workspace";
 import { publicCatalog } from "@/server/settings";
 
-export const metadata = { title:"Clean CSV to JSON workflow",description:"Deduplicate CSV rows and convert the result to JSON in one local run.",alternates:{canonical:"/workflows/csv-cleanup"} };
+export const metadata = destinationMetadata("/workflows/csv-cleanup");
 export default async function CsvWorkflow() {
   const tools = await publicCatalog(), clean = tools.find(tool => tool.id === "csv-dedupe");
   if (!clean || !tools.some(tool => tool.id === "csv-to-json")) notFound();

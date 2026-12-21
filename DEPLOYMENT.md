@@ -17,3 +17,11 @@ The default Tez adapter uses an HTTPS Chat Completions-compatible endpoint. Set 
 Set `CONTACT_EMAIL` to a public business inbox, and any of `CONTACT_GITHUB_URL`, `CONTACT_LINKEDIN_URL`, `CONTACT_INSTAGRAM_URL`, `CONTACT_YOUTUBE_URL`, `CONTACT_FACEBOOK_URL`, and `CONTACT_X_URL` to verified public project profiles. The GitHub card defaults to the verified public Noxtez repository; other unset or invalid values are hidden. Never substitute an identity or owner-login address. Free homepage ad slots open the contact page at the sponsorship section with the chosen slot in the email subject when email is configured. The public page has no inquiry form.
 
 Set the optional Cloudflare runtime variable `BUY_ME_A_COFFEE_URL` to a verified Noxtez creator profile at `https://buymeacoffee.com/<creator>` to enable the Home and footer support buttons. Blank or invalid values leave it hidden. No payment integration or third-party script is required. The language selector currently translates core shell navigation, the search trigger, the footer, and the support dialog in English, Hindi, Telugu, Kannada, and Tamil; tool content and input are not translated or sent to a translation service.
+
+## Search and shared links
+
+Set `SITE_URL` to the canonical HTTPS origin. For Noxtez this is `https://noxtez.com`. The production redirect rules expect the proxy to forward the original scheme and to route both hostnames to the Worker. A Cloudflare redirect rule for `www.noxtez.com` can also forward requests to the apex domain directly.
+
+Use `pnpm build` to generate the public JPEG share cards before building Next.js. The card renderer uses the bundled artwork and public tool catalog only. Its output under `public/share/` is generated locally and excluded from Git. Bump the version in `cardPath` when replacing artwork already cached by social platforms.
+
+Check `/robots.txt`, `/sitemap.xml` and the canonical URLs after a deployment. The sitemap tracks enabled tools, category availability and Tez. Private pages are excluded. If you use Google's HTML tag verification for a URL-prefix property, set `GOOGLE_SITE_VERIFICATION` to the tag's content value in the runtime environment. In Search Console, submit the sitemap for the canonical property and use URL Inspection for representative pages. Search coverage is reported separately from successful deployment.
