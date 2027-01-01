@@ -4,6 +4,8 @@ import { tools } from "../../src/lib/catalog";
 import { batchFields } from "../../src/lib/batch-input";
 import type { ToolOutput } from "../../src/engine/types";
 
+for (const mobile of [false, true]) test.describe(mobile?"Touch phone":"Desktop",()=>{
+test.use({viewport:mobile?{width:390,height:844}:{width:1440,height:960},hasTouch:mobile,isMobile:mobile});
 test("exercise every worker tool with inputs or real PDF and raster files", async ({
   page,
 }) => {
@@ -159,5 +161,6 @@ test("exercise every worker tool with inputs or real PDF and raster files", asyn
     .attach("worker-inputs-passed", {
       body: JSON.stringify(report.completed),
       contentType: "application/json",
+    });
     });
 });

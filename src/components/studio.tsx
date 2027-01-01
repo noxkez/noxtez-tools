@@ -50,6 +50,7 @@ const editors={
 const studioSourcePreview=new Set(["advanced","organize","photo","pdf","media","video-clip","video-compress","image-collage","video-editor"]);
 export function Studio({tool}:{tool:Tool}){
   const [files,setFiles]=useState<File[]>([]);
+  const [mounted,setMounted]=useState(false),[opening,setOpening]=useState(false);
   const [editDraftId,setEditDraftId]=useState<string>();
   const [retainEdits,setRetainEdits]=useState(false);
   const [inlineConsent,setInlineConsent]=useState(false);
@@ -87,6 +88,7 @@ export function Studio({tool}:{tool:Tool}){
   async function add(selected:File[]){
     if(!selected.length)return;
     const request=++token.current;
+    setOpening(true);
     setRecoveryBusy(false);setRecoveryIssue("");
     const list=tool.multiple?[...files,...selected]:selected;
     try{
@@ -101,9 +103,11 @@ export function Studio({tool}:{tool:Tool}){
       setEditDraftId(undefined);setRetainEdits(false);setInlineConsent(false);setDeviceActive(false);
       setFiles(list);restart(n=>n+1);setError("");
       if(tool.input==="file")rememberFiles(selected,tool.id);
-    }catch(e){setError(e instanceof Error?e.message:"Unable to open file.");}
+     }catch(e){if(request===token.current)setError(e instanceof Error?e.message:"Unable to open file.");}
+    finally{if(request===token.current)setOpening(false);}
   }
   useEffect(()=>{
+    setMounted(true);
     recordRecent(tool.id);
     const next=takeFiles(tool.id);
     if(next.length)stagedInput.current=next;
@@ -187,7 +191,7 @@ export function Studio({tool}:{tool:Tool}){
     }finally{if(current===token.current)setRecoveryBusy(false);}
   }
   async function clearFiles(){
-    if(recoveryBusy||!deviceReady)return;
+    if(opening||recoveryBusy||!deviceReady)return;
     const current=++token.current;
     setRecoveryBusy(true);setRecoveryIssue("");
     try{
@@ -210,11 +214,12 @@ export function Studio({tool}:{tool:Tool}){
   const immersive=tool.studio==="advanced"||["photo-editor","video-editor","image-collage"].includes(tool.id);
   const ready=tool.id==="pdf-editor"||files.length || !tool.input || tool.studio==="code" || ["text-to-pdf","html-format","invoice-batch-review","lead-follow-up"].includes(tool.id) || tool.category==="data";
   return <div data-editor={tool.studio} className={"visual-studio panel"+(immersive?" immersive":"")+(ready?" has-editor":"")} onDragOver={e=>{if(tool.input==="file")e.preventDefault();}} onDrop={e=>{if(tool.input==="file"){e.preventDefault();void add(Array.from(e.dataTransfer.files));}}}>
+    {opening&&<p role="status" className="small">Opening selected file…</p>}
     {error&&<p className="form-error" role="alert">{error}</p>}
-    {!!ready&&immersive&&<Editor key={revision+":"+(files.length?"input":"example")} id={tool.id} files={files} openFile={tool.input==="file"?()=>picker.current?.click():undefined} editDraftId={deviceEditId??(retainEdits?editDraftId:undefined)}/>}
+    {!!ready&&immersive&&<Editor opening={opening} key={revision+":"+(files.length?"input":"example")} id={tool.id} files={files} openFile={tool.input==="file"?()=>picker.current?.click():undefined} editDraftId={deviceEditId??(retainEdits?editDraftId:undefined)}/>}
     {tool.input==="file"&&<div className={"visual-loader "+(files.length?"loaded":"")}>
-      <input ref={picker} hidden aria-label="Open local file" type="file" accept={formatSpec.accept} multiple={tool.multiple} onChange={e=>{void add(Array.from(e.target.files??[]));e.target.value="";}}/>
-      <button className="button button-primary" onClick={()=>picker.current?.click()}><FileUp size={17}/>{files.length?tool.multiple?"Add files":"Replace file":tool.multiple?"Choose files":"Choose a file"}</button>
+      {mounted&&<input ref={picker} hidden aria-label="Open local file" type="file" accept={formatSpec.accept} multiple={tool.multiple} onChange={e=>{void add(Array.from(e.target.files??[]));e.target.value="";}}/>}
+      <button className="button button-primary" disabled={!mounted||opening} onClick={()=>picker.current?.click()}><FileUp size={17}/>{files.length?tool.multiple?"Add files":"Replace file":tool.multiple?"Choose files":"Choose a file"}</button>
       <span>{files.length?files.length===1?files[0].name:files.length+" files":"or drop files here"+(tool.maxBytes===Number.MAX_SAFE_INTEGER?"":" · "+fileSize(tool.maxBytes)+" per file")}{tool.multiple&&<small> · Up to {tool.maxFiles} files{tool.maxInputBatchBytes!==Number.MAX_SAFE_INTEGER&&", "+fileSize(tool.maxInputBatchBytes ?? MAX_BATCH_BYTES)+" total"}</small>}</span>
       {!!files.length&&<FileActions files={files} toolId={tool.id}/>}
       {!!files.length&&<button className="button destructive" disabled={recoveryBusy||!deviceReady} onClick={()=>void clearFiles()}>Clear</button>}

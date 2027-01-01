@@ -4,7 +4,7 @@ import {apply, type Action, type Point} from "./pdf-actions";
 
 export type PageGeometry = Pick<PageViewport,"width"|"height"|"rotation"|"scale"|"convertToPdfPoint">;
 export type AddedObject = {id:number; page:number; geometry:PageGeometry; action:Action};
-export type EditorSnapshot = {bytes:Uint8Array; objects:AddedObject[]};
+export type EditorSnapshot = {bytes:Uint8Array; objects:AddedObject[]; sourcePages?:number[]};
 
 export async function composeAdded(snapshot:EditorSnapshot) {
   if (!snapshot.objects.length) return snapshot.bytes;

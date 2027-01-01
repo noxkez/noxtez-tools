@@ -1,5 +1,8 @@
 import { bitmapFile } from "./bitmap";
+import { paintLayers, type Overlay } from "./overlay";
 export const initialLook = {
+  layers: [] as Overlay[],
+  vignette: 0,
   values: [100, 100, 100, 0, 0],
   mono: 0,
   angle: 0,
@@ -36,6 +39,7 @@ export function renderFrame(
   w: number,
   h: number,
   look: Look,
+  time = 0,
 ) {
   const { width, height } = ctx.canvas;
   const { sw, sh, sx, sy } = frameBounds(w, h, look),
@@ -64,7 +68,24 @@ export function renderFrame(
     dh = rotated ? width : height;
   ctx.drawImage(image, sx, sy, sw, sh, -dw / 2, -dh / 2, dw, dh);
   ctx.restore();
-  if (!look.text.trim()) return;
+  if (look.vignette > 0) {
+    const radius = Math.hypot(width, height) / 2;
+    const shade = ctx.createRadialGradient(
+      width / 2,
+      height / 2,
+      radius * 0.34,
+      width / 2,
+      height / 2,
+      radius,
+    );
+    shade.addColorStop(0, "transparent");
+    shade.addColorStop(1, "rgba(0,0,0," + look.vignette / 100 + ")");
+    ctx.save();
+    ctx.fillStyle = shade;
+    ctx.fillRect(0, 0, width, height);
+    ctx.restore();
+  }
+  if (!look.text.trim()) return paintLayers(ctx, look.layers, time);
   const fs = Math.max(1, (Math.min(width, height) * look.size) / 100);
   ctx.save();
   ctx.font = "700 " + fs + "px sans-serif";
@@ -84,13 +105,15 @@ export function renderFrame(
     ),
   );
   ctx.restore();
+  paintLayers(ctx, look.layers, time);
 }
 export async function exportPicture(
   canvas: HTMLCanvasElement,
   format: string,
   quality: number,
 ) {
-  if (format === "BMP") return bitmapFile(canvas.getContext("2d")!, canvas.width, canvas.height);
+  if (format === "BMP")
+    return bitmapFile(canvas.getContext("2d")!, canvas.width, canvas.height);
   let source = canvas;
   const mime =
     format === "JPEG"

@@ -30,6 +30,9 @@ function infer(x: unknown, depth = 0): string {
   return typeof x;
 }
 export default function Code({ id, files }: EditorProps) {
+  const [ready,setReady]=useState(false);
+  const [original,stash]=useState<string>();
+  useEffect(()=>{setReady(true);},[]);
   const lang = id.split("-")[0],
     [value, set] = useState(examples[lang]),
     [out, show] = useState(""),
@@ -99,6 +102,7 @@ export default function Code({ id, files }: EditorProps) {
           rows={6}
           spellCheck={false}
           maxLength={100000}
+          onKeyDown={e=>{if(ready && !busy && e.key==="Enter" && (e.ctrlKey||e.metaKey)){e.preventDefault();void run();}}}
           disabled={busy}
           value={value}
           onChange={(e) => {
@@ -108,6 +112,7 @@ export default function Code({ id, files }: EditorProps) {
           }}
         />
       </label>
+      <small className="muted">{value.split(/\r\n|\n|\r/).length} lines · {new TextEncoder().encode(value).length.toLocaleString("en-US")} bytes · Ctrl / ⌘ + Enter to run</small>
       {lang!=="cron"&&<div className="format-options">
         <label>Indent<select disabled={busy} value={indent} onChange={e=>{setIndent(e.target.value);show("")}}>
           <option value="2">2 spaces</option><option value="4">4 spaces</option>{lang!=="yaml"&&<option value="tabs">Tabs</option>}
@@ -120,12 +125,14 @@ export default function Code({ id, files }: EditorProps) {
         </>}
       </div>}
       <div className="visual-row">
-        <button className="button button-primary" disabled={busy} onClick={run}>
+        <button className="button button-primary" disabled={!ready||busy} onClick={run}>
           Run tool
         </button>
         <button
           className="button button-outline"
+          disabled={busy}
           onClick={() => {
+            stash(undefined);
             set("");
             show("");
             warn("");
@@ -133,6 +140,9 @@ export default function Code({ id, files }: EditorProps) {
         >
           Clear
         </button>
+        {original!==undefined&&<button className="button button-outline" disabled={busy} onClick={()=>{set(original);stash(undefined);show("");warn("");}}>Restore source</button>}
+        {out && out.length<=100000 && !["json","cron"].includes(lang) &&
+          <button className="button button-outline" onClick={()=>{stash(value);set(out);show("");}}>Use formatted source</button>}
         {out && (
           <>
             <Copy text={out} />

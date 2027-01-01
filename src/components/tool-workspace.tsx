@@ -1,5 +1,6 @@
 "use client";
 
+import {InputVersions} from "./input-versions";
 import {ExportCenter} from "./export-center";
 import {ResultRows,CompareResult} from "./result-explorer";
 import {FileActions} from "./file-actions";
@@ -351,6 +352,7 @@ export function ToolWorkspace({ tool, workflow }: { tool:Tool; workflow?:"csv-cl
         {tool.fields && <div className="field-grid">{tool.fields.map(field => <label className={field.type==="json" ? "field full-row" : "field"} key={field.key}><span>{field.label}</span>
           {field.choices ? <select disabled={locked} value={values[field.key]} onChange={event => { recoveryAction.current++; setValues({ ...values,[field.key]:event.target.value }); resetOutput(); }}>{field.choices.map(choice => <option key={choice}>{choice}</option>)}</select> : field.type==="json" ? <textarea rows={3} maxLength={3000} value={values[field.key]} disabled={locked} onChange={event => { recoveryAction.current++; setValues({...values,[field.key]:event.target.value}); resetOutput(); }}/> : <input maxLength={3000} step="any" type={field.type} value={values[field.key]} disabled={locked} onChange={event => { recoveryAction.current++; setValues({ ...values,[field.key]:event.target.value }); resetOutput(); }}/>}
         </label>)}</div>}
+        {allowsRecovery&&(tool.input==="text"||!!tool.fields?.length)&&<InputVersions tool={tool} text={text} values={values} locked={locked} apply={v=>{recoveryAction.current++;generation.current++;setText(v.text);setValues(v.values);resetOutput();}}/>}
         {canBatch(tool)&&!workflow&&<BatchControls tool={tool} disabled={locked} run={start} reset={resetOutput}/>}
         {allowsRecovery&&(!!tool.input||!!tool.fields?.length)&&<label className="visual-row"><span><input type="checkbox" checked={keepDraft} disabled={locked}
           onChange={event=>void toggleDraft(event.currentTarget.checked)}/> Keep a browser copy for this tool</span>

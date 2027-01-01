@@ -134,6 +134,7 @@ export default function Advanced({
   files,
   editDraftId,
   openFile,
+  opening,
 }: EditorProps) {
   const [signing, sign] = useState(id === "pdf-sign");
   const [signature, setSignature] = useState<Ink>();
@@ -171,6 +172,7 @@ export default function Advanced({
   const nextId = useRef(1);
   const [markId, selectMark] = useState(-1);
   const [markValue, editMarkValue] = useState("");
+  const [findText, setFindText] = useState("");
   const moveDraft = useRef<{ id: number; start: Point }>(null);
   const pageObjects =
     model?.objects.filter((entry) => entry.page === page) ?? [];
@@ -282,10 +284,16 @@ export default function Advanced({
         mode,
         ink,
         size,
-        page,
+        page: model.sourcePages?.[page] ?? page,
         zoom,
         value: ["Add text", "Note"].includes(mode) ? value : "",
-        marks: safePdfDraftMarks(model.objects),
+        // Recovery reopens the original file. Never restore layers to another sheet.
+        marks: safePdfDraftMarks(
+          model.objects.map((mark) => ({
+            ...mark,
+            page: model.sourcePages?.[mark.page] ?? mark.page,
+          })),
+        ),
       });
   }, [editDraftId, mode, ink, size, page, zoom, value, model]);
   useEffect(() => {
@@ -772,7 +780,37 @@ export default function Advanced({
     ctx.stroke();
     ctx.restore();
   }
-  async function pagesChange(kind: "append" | "delete" | "blank", file?: File) {
+  async function arrangeObject(kind: "duplicate" | "front" | "back") {
+    if (!selectedMark || !model || busy) return;
+    working("Updating layers…");
+    warn("");
+    try {
+      const others = model.objects.filter((o) => o.id !== selectedMark.id);
+      const mark =
+        kind === "duplicate"
+          ? { ...moveObject(selectedMark, 0.035, 0.035), id: nextId.current++ }
+          : selectedMark;
+      const objects =
+        kind === "duplicate"
+          ? [...model.objects, mark]
+          : kind === "front"
+            ? [...others, mark]
+            : [mark, ...others];
+      await stageObjects(
+        objects,
+        kind === "duplicate" ? "Layer duplicated." : "Layer order updated.",
+      );
+      focusMark(mark);
+    } catch (e) {
+      warn(errorText(e));
+    } finally {
+      working("");
+    }
+  }
+  async function pagesChange(
+    kind: "append" | "delete" | "blank" | "copy" | "earlier" | "later",
+    file?: File,
+  ) {
     if (!model || !bytes || busy) return;
     if (
       kind === "delete" &&
@@ -785,7 +823,9 @@ export default function Advanced({
     try {
       const doc = await PDFDocument.load(bytes);
       let objects = model.objects;
+      const sourcePages = model.sourcePages?.slice() ?? doc.getPageIndices();
       let target = page;
+      let message = "Pages added.";
       if (kind === "append" && file) {
         if ((await inspectFile(file)).format !== "PDF")
           throw Error("Select a valid PDF.");
@@ -793,23 +833,64 @@ export default function Advanced({
         target = doc.getPageCount();
         const copies = await doc.copyPages(extra, extra.getPageIndices());
         copies.forEach((p) => doc.addPage(p));
+        copies.forEach(() => sourcePages.push(-1));
       } else if (kind === "blank") {
         const { width, height } = doc.getPage(page).getSize();
         target = doc.getPageCount();
         doc.addPage([width, height]);
+        sourcePages.push(-1);
+      } else if (kind === "copy") {
+        if (doc.getForm().getFields().length)
+          throw Error(
+            "Page duplication is unavailable for forms with shared fields.",
+          );
+        if (objects.length + pageObjects.length > 150)
+          throw Error("Remove some added objects before duplicating the page.");
+        const [copy] = await doc.copyPages(doc, [page]);
+        target = page + 1;
+        doc.insertPage(target, copy);
+        sourcePages.splice(target, 0, -1);
+        objects = [
+          ...objects.map((o) =>
+            o.page > page ? { ...o, page: o.page + 1 } : o,
+          ),
+          ...pageObjects.map((o) => ({
+            ...o,
+            page: target,
+            id: nextId.current++,
+          })),
+        ];
+        message = "Page and its layers duplicated.";
+      } else if (kind === "earlier" || kind === "later") {
+        target = page + (kind === "earlier" ? -1 : 1);
+        if (target < 0 || target >= pages) return;
+        const sheet = doc.getPage(page);
+        doc.removePage(page);
+        doc.insertPage(target, sheet);
+        [sourcePages[page], sourcePages[target]] = [
+          sourcePages[target],
+          sourcePages[page],
+        ];
+        objects = objects.map((o) =>
+          o.page === page
+            ? { ...o, page: target }
+            : o.page === target
+              ? { ...o, page }
+              : o,
+        );
+        message = "Page moved to position " + (target + 1) + ".";
       } else if (kind === "delete" && pages > 1) {
         doc.removePage(page);
+        sourcePages.splice(page, 1);
         objects = objects
           .filter((o) => o.page !== page)
           .map((o) => (o.page > page ? { ...o, page: o.page - 1 } : o));
         target = Math.min(page, doc.getPageCount() - 1);
       } else return;
-      remember({ bytes: await doc.save(), objects });
+      remember({ bytes: await doc.save(), objects, sourcePages });
       go(target);
       focusMark(undefined);
-      say(
-        kind === "delete" ? "Page deleted. Undo to restore." : "Pages added.",
-      );
+      say(kind === "delete" ? "Page deleted. Undo to restore." : message);
     } catch (e) {
       warn(errorText(e));
     } finally {
@@ -832,11 +913,18 @@ export default function Advanced({
     );
   const unsigned =
     id === "pdf-sign" && !model?.objects.some((o) => o.action.signature);
-  const pending = !!busy || loadingDetails || (!issue && !downloadBytes);
+  const pending =
+    !!opening || !!busy || loadingDetails || (!issue && !downloadBytes);
   const locked = pending || !pages;
   const entries = direct
     ? runs.map((r) => ({ index: r.id, label: r.text, level: 0 }))
     : items;
+  const matches =
+    direct && findText.trim()
+      ? runs.filter((r) =>
+          r.text.toLowerCase().includes(findText.trim().toLowerCase()),
+        )
+      : [];
   return (
     <div className="pdf-editor lab" aria-busy={pending}>
       <div className="editor-tools" role="group" aria-label="PDF tools">
@@ -1107,6 +1195,31 @@ export default function Advanced({
               {!pageObjects.length && <p>No added objects on this page yet.</p>}
               {selectedMark && (
                 <>
+                  <div className="pro-controls">
+                    <button
+                      type="button"
+                      className="button button-outline"
+                      onClick={() => void arrangeObject("duplicate")}
+                    >
+                      Duplicate layer
+                    </button>
+                    <button
+                      type="button"
+                      className="button button-outline"
+                      disabled={selectedMark === pageObjects.at(-1)}
+                      onClick={() => void arrangeObject("front")}
+                    >
+                      Bring forward to top
+                    </button>
+                    <button
+                      type="button"
+                      className="button button-outline"
+                      disabled={selectedMark === pageObjects[0]}
+                      onClick={() => void arrangeObject("back")}
+                    >
+                      Send to back
+                    </button>
+                  </div>
                   {["Add text", "Note"].includes(selectedMark.action.kind) && (
                     <>
                       <label className="field">
@@ -1186,6 +1299,38 @@ export default function Advanced({
                 </>
               )}
             </>
+          )}
+          {direct && runs.length > 0 && (
+            <div className="pro-find">
+              <label className="field">
+                Find on page
+                <input
+                  type="search"
+                  value={findText}
+                  onChange={(e) => setFindText(e.target.value)}
+                />
+              </label>
+              {findText.trim() && (
+                <div className="visual-row">
+                  <small role="status">{matches.length} matching blocks</small>
+                  <button
+                    className="button button-outline"
+                    type="button"
+                    disabled={!matches.length}
+                    onClick={() =>
+                      selectItem(
+                        matches[
+                          (matches.findIndex((r) => r.id === choice) + 1) %
+                            matches.length
+                        ].id,
+                      )
+                    }
+                  >
+                    Next match
+                  </button>
+                </div>
+              )}
+            </div>
           )}
           {(book || url || direct) && (
             <label className="field">
@@ -1393,6 +1538,31 @@ export default function Advanced({
               <FilePlus2 size={16} />
               Add blank page
             </button>
+            <button
+              type="button"
+              className="button button-outline"
+              onClick={() => void pagesChange("copy")}
+            >
+              Duplicate page
+            </button>
+            <div className="pro-controls">
+              <button
+                type="button"
+                className="button button-outline"
+                disabled={!page}
+                onClick={() => void pagesChange("earlier")}
+              >
+                Move page earlier
+              </button>
+              <button
+                type="button"
+                className="button button-outline"
+                disabled={page + 1 >= pages}
+                onClick={() => void pagesChange("later")}
+              >
+                Move page later
+              </button>
+            </div>
             <button
               type="button"
               className="button destructive"

@@ -50,7 +50,7 @@ export function recordRecent(id: string) {
 
 export function clearRecent(){update({...read(),recent:[],counts:{}});}
 export function clearPersonal() {
-  for (const key of ["noxtez:personal","noxtez:quick","noxtez:no-tools","noxtez:motion","noxtez:large","noxtez:bucket","noxtez:theme","noxtez:collapsed","noxtez:notes","noxtez:checklist","noxtez:history","noxtez:copies"]) localStorage.removeItem(key);
+  for (const key of ["noxtez:kit","noxtez:personal","noxtez:quick","noxtez:no-tools","noxtez:motion","noxtez:large","noxtez:bucket","noxtez:theme","noxtez:collapsed","noxtez:notes","noxtez:checklist","noxtez:history","noxtez:copies"]) localStorage.removeItem(key);
   source = null;
   snapshot = initial;
   window.dispatchEvent(new Event("noxtez:personal"));

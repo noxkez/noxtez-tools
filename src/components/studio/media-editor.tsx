@@ -17,7 +17,10 @@ import {
   Volume2,
   VolumeX,
   Scissors,
+  Layers,
 } from "lucide-react";
+import { LayerPanel } from "./layer-panel";
+import { Filmstrip } from "./filmstrip";
 import {
   initialLook,
   type Look,
@@ -51,6 +54,7 @@ const sections = [
   ["Crop", Crop],
   ["Looks", Palette],
   ["Text", Type],
+  ["Layers", Layers],
   ["Export", Download],
 ] as const;
 const options = ["Brightness", "Contrast", "Saturation", "Hue", "Warmth"];
@@ -80,6 +84,15 @@ export default function MediaEditor({
   const [past, back] = useState<Look[]>([]),
     [future, forward] = useState<Look[]>([]);
   const [section, setSection] = useState("Adjust");
+  const [layerId, selectLayer] = useState(0);
+  const [loop, setLoop] = useState(false);
+  const drag = useRef<{
+    id: number;
+    left: number;
+    top: number;
+    x: number;
+    y: number;
+  } | null>(null);
   const [compare, compareTo] = useState(false);
   const [issue, warn] = useState(""),
     [busy, setBusy] = useState(false),
@@ -112,6 +125,7 @@ export default function MediaEditor({
   }
   function adjust(patch: Partial<Look>, key = "") {
     if (busy) return;
+    compareTo(false);
     const prev = undoTime.current;
     if (!key || key !== prev.key || performance.now() - prev.at > 500)
       back((list) => [...list.slice(-39), look]);
@@ -188,22 +202,32 @@ export default function MediaEditor({
       target.width = width;
       target.height = height;
     }
-    renderFrame(target.getContext("2d")!, src, w, h, view);
+    renderFrame(
+      target.getContext("2d")!,
+      src,
+      w,
+      h,
+      view,
+      video.current?.currentTime ?? 0,
+    );
   }, [movie, w, h, view]);
   useEffect(() => {
     let frame = 0;
     function paint() {
       const player = video.current;
       if (player && !busy && playing && player.currentTime >= end) {
-        player.pause();
-        player.currentTime = end;
+        if (loop && start >= 0 && end > start) player.currentTime = start;
+        else {
+          player.pause();
+          player.currentTime = Math.min(duration, Math.max(0, end));
+        }
       }
       render();
       if (player && playing && !busy) frame = requestAnimationFrame(paint);
     }
     frame = requestAnimationFrame(paint);
     return () => cancelAnimationFrame(frame);
-  }, [playing, render, busy, end]);
+  }, [playing, render, busy, end, loop, start, duration]);
   function jump(time: number) {
     if (!video.current || busy) return;
     video.current.currentTime = Math.max(0, Math.min(time, duration));
@@ -238,7 +262,14 @@ export default function MediaEditor({
     try {
       const box = frameBounds(w, h, look);
       const paint = (c: CanvasRenderingContext2D) =>
-        renderFrame(c, player ?? image.current!, w, h, look);
+        renderFrame(
+          c,
+          player ?? image.current!,
+          w,
+          h,
+          look,
+          player?.currentTime ?? 0,
+        );
       let blob: Blob, extension: string;
       if (movie && !still && player) {
         if (
@@ -300,14 +331,35 @@ export default function MediaEditor({
       play(false);
     }
   }
-  const reset = () => adjust(initialLook);
+  const reset = () =>
+    adjust({ values: initialLook.values, vignette: 0, mono: 0 });
   return (
-    <div className="creative">
+    <div
+      className="creative"
+      onKeyDown={(event) => {
+        if (
+          event.defaultPrevented ||
+          busy ||
+          event.altKey ||
+          !(event.ctrlKey || event.metaKey) ||
+          (event.target as HTMLElement).closest(
+            "input,textarea,select,[contenteditable=true]",
+          )
+        )
+          return;
+        const key = event.key.toLowerCase();
+        if (key === "z" || key === "y") {
+          event.preventDefault();
+          undo(key === "y" || event.shiftKey);
+        }
+      }}
+    >
       <div className="editor-tools">
         {sections.map(([name, Icon]) => (
           <button
             key={name}
             type="button"
+            disabled={busy}
             aria-pressed={name === section}
             onClick={() => setSection(name)}
           >
@@ -362,9 +414,62 @@ export default function MediaEditor({
               aria-label={movie ? "Edited video preview" : "Photo preview"}
               style={{
                 aspectRatio: bounds.width + "/" + bounds.height,
-                cursor: section === "Text" ? "crosshair" : "default",
+                cursor:
+                  section === "Text"
+                    ? "crosshair"
+                    : section === "Layers"
+                      ? "move"
+                      : "default",
+                touchAction:
+                  section === "Layers" &&
+                  look.layers.some((l) => l.id === layerId)
+                    ? "none"
+                    : "auto",
+              }}
+              onPointerMove={(e) => {
+                const d = drag.current;
+                if (!d || d.id !== e.pointerId || busy || compare) return;
+                const rect = e.currentTarget.getBoundingClientRect();
+                const clamp = (v: number) =>
+                  Math.max(0, Math.min(100, Math.round(v)));
+                const k = Math.min(
+                  rect.width / bounds.width,
+                  rect.height / bounds.height,
+                );
+                const x = clamp(
+                  d.x + (100 * (e.clientX - d.left)) / (k * bounds.width),
+                );
+                const y = clamp(
+                  d.y + (100 * (e.clientY - d.top)) / (k * bounds.height),
+                );
+                adjust(
+                  {
+                    layers: look.layers.map((l) =>
+                      l.id === layerId ? { ...l, x, y } : l,
+                    ),
+                  },
+                  "drag" + layerId,
+                );
+              }}
+              onLostPointerCapture={() => {
+                drag.current = null;
+                undoTime.current.key = "";
               }}
               onPointerDown={(e) => {
+                if (section === "Layers" && !busy && !compare && e.isPrimary) {
+                  const l = look.layers.find((l) => l.id === layerId);
+                  if (!l || l.hidden) return;
+                  video.current?.pause();
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                  drag.current = {
+                    id: e.pointerId,
+                    left: e.clientX,
+                    top: e.clientY,
+                    x: l.x,
+                    y: l.y,
+                  };
+                  return;
+                }
                 if (section !== "Text" || busy || compare) return;
                 const r = e.currentTarget.getBoundingClientRect(),
                   k = Math.min(
@@ -420,6 +525,16 @@ export default function MediaEditor({
                   Save frame
                 </button>
               </div>
+              {duration > 0 && (
+                <Filmstrip
+                  file={files[0]}
+                  duration={duration}
+                  position={position}
+                  start={start}
+                  end={end}
+                  jump={jump}
+                />
+              )}
               <input
                 aria-label="Video playhead"
                 type="range"
@@ -497,12 +612,32 @@ export default function MediaEditor({
                     Set {mark} here
                   </button>
                 ))}
+                <button
+                  type="button"
+                  className="button button-outline"
+                  aria-pressed={loop}
+                  onClick={() => setLoop(!loop)}
+                >
+                  Loop
+                </button>
               </div>
             </fieldset>
           )}
         </div>
         <fieldset className="inspector" disabled={busy}>
           <h2>{section}</h2>
+          {section === "Layers" && (
+            <LayerPanel
+              layers={look.layers}
+              active={layerId}
+              select={selectLayer}
+              update={(layers, key) => adjust({ layers }, key)}
+              duration={duration}
+              time={position}
+              start={start}
+              end={end}
+            />
+          )}
           {section === "Adjust" && (
             <>
               {options.map((name, i) => (
@@ -520,6 +655,16 @@ export default function MediaEditor({
                   }
                 />
               ))}
+              <Range
+                name="Vignette"
+                value={look.vignette}
+                onChange={(vignette) => adjust({ vignette }, "vignette")}
+              />
+              <Range
+                name="Grayscale"
+                value={look.mono}
+                onChange={(mono) => adjust({ mono }, "mono")}
+              />
               <button className="button button-outline" onClick={reset}>
                 Reset controls
               </button>
@@ -531,7 +676,7 @@ export default function MediaEditor({
                 <button
                   key={name}
                   className="button button-outline"
-                  onClick={() => adjust({ values })}
+                  onClick={() => adjust({ values, mono: 0, vignette: 0 })}
                 >
                   {name}
                 </button>
