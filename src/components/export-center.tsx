@@ -24,6 +24,8 @@ export function ExportCenter({
   canvas?: () => HTMLCanvasElement | null;
 }) {
   const [format, select] = useState(""),
+    [quality,setQuality] = useState(94),
+    [filename,setFilename] = useState(""),
     [busy, working] = useState(false),
     [error, warn] = useState("");
   const reports = !!(text || rows?.length || table?.length),
@@ -39,6 +41,8 @@ export function ExportCenter({
           "ODS",
           "ODT",
           "Markdown",
+          "HTML",
+          "XML",
           "PDF",
         ]
       : []),
@@ -91,7 +95,7 @@ export function ExportCenter({
           blob = new Blob([new Uint8Array(await pdf.save())], {
             type: "application/pdf",
           });
-        } else blob = await exportPicture(c, chosen, 94);
+        } else blob = await exportPicture(c, chosen, quality);
       } else
         blob = await (
           await import("@/engine/result-exports")
@@ -102,7 +106,9 @@ export function ExportCenter({
           : chosen === "Image PDF"
             ? "pdf"
             : chosen.toLowerCase();
-      save(id + "-result." + ext, blob);
+      const stem=filename.normalize("NFC").replace(/[^\p{L}\p{M}\p{N} _()-]/gu,"_").trim();
+      const safe=stem && !/^(con|prn|aux|nul|com\d|lpt\d)$/i.test(stem) ? stem : id+"-result";
+      save(safe+"."+ext, blob);
     } catch (e) {
       warn(errorText(e));
     } finally {
@@ -127,6 +133,10 @@ export function ExportCenter({
             ))}
           </select>
         </label>
+        <label>File name
+          <input type="text" value={filename} placeholder={id+"-result"} maxLength={70}
+            onChange={event=>setFilename(event.target.value)} autoComplete="off" />
+        </label>
         <button
           type="button"
           className="button button-primary"
@@ -137,6 +147,9 @@ export function ExportCenter({
           {busy ? "Preparing…" : "Save export"}
         </button>
       </div>
+      {(chosen==="JPEG" || chosen==="WebP") && <label className="export-quality">Image quality · {quality}%
+        <input type="range" min={10} max={100} value={quality} onChange={event=>setQuality(Number(event.target.value))}/>
+      </label>}
       {graphic && files && files.length > 1 && chosen !== "ZIP" && (
         <small>Image formats use the first result.</small>
       )}

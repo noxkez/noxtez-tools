@@ -8,6 +8,7 @@ const config: NextConfig = {
     // Only canonicalize the production hosts. Keep preview and local origins independent.
     const canonical = {source:"/:path*",destination:"https://noxtez.com/:path*",permanent:true};
     return [
+      {source:"/favicon.ico",destination:"/icon.svg",permanent:true},
       {...canonical, has:[{type:"host", value:"www\\.noxtez\\.com"}]},
       {...canonical, has:[{type:"host", value:"noxtez\\.com"},{type:"header",key:"x-forwarded-proto",value:"http"}]},
     ];

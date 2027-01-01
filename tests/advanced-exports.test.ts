@@ -12,6 +12,16 @@ import { aiffFromPcm } from "../src/engine/audio-aiff";
 import { readMp4Tracks } from "../src/engine/video-transcode";
 import { signatureBox } from "../src/components/studio/pdf-object-layer";
 
+test("HTML and XML exports escape content and preserve rows",async()=>{
+  for(const format of ["HTML","XML"] as const){
+    const blob=await exportReport({title:"A & B",rows:[{Name:"<script>bad()</script>",Count:12}]},format);
+    const doc=await blob.text();
+    assert.ok(doc.includes("A &amp; B") && doc.includes("&lt;script&gt;"));
+    assert.ok(!doc.includes("<script>"));
+    assert.ok(doc.includes(format==="HTML"?"<td>12</td>":"<cell>12</cell>"));
+  }
+});
+
 test("XLSX preserves numbers, text, formula-like strings and columns after Z", async () => {
   const file = await workbook([
     Array.from({ length: 27 }, (_, i) => i),

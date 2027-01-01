@@ -35,6 +35,16 @@ test("on a phone a JSON Lines batch and an ODS batch run locally and their ODS a
   const run = panel.getByRole("button", { name: "Run batch" });
   await run.click();
   await expect(page.locator(".result-table tbody tr")).toHaveCount(2);
+  await page.locator(".export-center input[type=text]").fill("Word results");
+  for (const format of ["HTML","XML"]) {
+    await page.getByLabel("Result format",{exact:true}).selectOption(format);
+    const pending=page.waitForEvent("download");
+    await page.getByRole("button",{name:"Save export"}).click();
+    const report=await pending;
+    expect(report.suggestedFilename()).toBe("Word results."+format.toLowerCase());
+    const source=await readFile(await report.path(),"utf8");
+    expect(source).toContain(format==="HTML"?"<table>":"<report>");
+  }
   const records = (await save(page, "JSONL"))
     .toString()
     .trim()

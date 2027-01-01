@@ -18,6 +18,8 @@ export const reportFormats = [
   "XLSX",
   "DOCX",
   "Markdown",
+  "HTML",
+  "XML",
   "PDF",
 ] as const;
 export type ReportFormat = (typeof reportFormats)[number];
@@ -259,6 +261,19 @@ export async function exportReport(report: Report, format: ReportFormat) {
       ? lines.map((r) => r.join("\t")).join("\n")
       : text!;
   switch (format) {
+    case "XML":
+      return textFile('<?xml version="1.0" encoding="UTF-8"?><report><title>'+xml(title)+'</title>'+
+        lines.map(line=>"<row>"+line.map(value=>"<cell>"+xml(value)+"</cell>").join("")+"</row>").join("")+"</report>","application/xml");
+    case "HTML": {
+      const heading=xml(title);
+      const body=lines.map((line,i)=>{
+        const tag=i===0?"th":"td";
+        return "<tr>"+line.map(value=>"<"+tag+">"+xml(value)+"</"+tag+">").join("")+"</tr>";
+      }).join("");
+      return textFile(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'"><title>${heading}</title>
+        <style>body{font:16px system-ui;margin:4vw;color:#121e38}table{width:100%;border-collapse:collapse}td,th{white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid #ccd6ea;padding:.65em;text-align:left}th{background:#e6efff}tr:nth-child(odd){background:#f6f8fc}tr{break-inside:avoid}</style>
+        <h1>${heading}</h1><table>${body}</table></html>`,"text/html");
+    }
     case "DOCX":
       return documentFile(title, raw);
     case "TXT":

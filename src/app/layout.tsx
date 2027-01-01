@@ -10,6 +10,7 @@ import "./studio.css";
 import "./refine.css";
 import "./noxtez.css";
 import "./editors.css";
+import "./motion.css";
 import { Shell } from "@/components/shell";
 import { brand,siteUrl } from "@/lib/brand";
 import { tools as fullCatalog } from "@/lib/catalog";
