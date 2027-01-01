@@ -22,7 +22,7 @@ const bump = (db:Database,room:string) => db.query("UPDATE noxtez.rooms SET vers
 const bumpAll = (db:Database) => db.query("UPDATE noxtez.rooms SET version=version+1 WHERE active");
 
 export async function messages(db:Database,room:string,profileId:string|null,before:string|null,search:string) {
-  await roomVersion(db,room);
+  const version=await roomVersion(db,room);
   const rows = await db.query<Message>(
     "SELECT m.id::text,m.body,m.created_at::text,m.author_id,p.username,p.display_name," + publicAvatarSql + " AS avatar, r.id::text AS reply_id,left(r.body,140) AS reply_body,r.display_name AS reply_name, " +
     "COALESCE((SELECT jsonb_agg(jsonb_build_object('emoji',e.emoji,'count',e.count,'mine',e.mine) ORDER BY e.emoji) FROM (" +
@@ -35,7 +35,7 @@ export async function messages(db:Database,room:string,profileId:string|null,bef
     "WHERE m.room_slug=$1 AND NOT m.hidden AND ($3::bigint IS NULL OR m.id < $3) AND ($4='' OR strpos(lower(m.body),lower($4)) > 0) " +
     "AND NOT EXISTS (SELECT 1 FROM noxtez.blocks b WHERE b.blocker_id=$2 AND b.blocked_id=m.author_id) ORDER BY m.id DESC LIMIT 31",
     [room,profileId,before,search]);
-  return { messages:rows.slice(0,30).reverse(),before:rows.length > 30 ? rows[29].id : null };
+  return { version,messages:rows.slice(0,30).reverse(),before:rows.length > 30 ? rows[29].id : null };
 }
 
 function checkedUsername(data:Record<string,unknown>){

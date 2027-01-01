@@ -96,6 +96,8 @@ function TezEditor({ state,submit }: { state:State;submit:Submit }) {
 export function Owner({ signedIn,enrollmentEnabled,passwordOnly }: { signedIn:boolean;enrollmentEnabled:boolean;passwordOnly:boolean }) {
   const [setup,setSetup]=useState<{factorId:string;secret:string}>();
   const [filter,setFilter] = useState("");
+  const [group,setGroup]=useState("all"),[visibility,setVisibility]=useState("any"),[page,setPage]=useState(0);
+  const [manageCategory,chooseCategory]=useState<string>(categories[0].id);
   const [access,setAccess] = useState(signedIn);
   const [state,setState] = useState<State|null>(null);
   const [section,setSection] = useState<Section>("Overview");
@@ -161,6 +163,15 @@ export function Owner({ signedIn,enrollmentEnabled,passwordOnly }: { signedIn:bo
     {error && <p role="alert" className="form-error">{error}</p>}
     <button className="button button-primary" type="submit" disabled={busy}>Sign in</button>
   </form>;
+  const settings=new Map(state?.tools.map(t=>[t.slug,t]));
+  const hidden=new Set(state?.categories.filter(c=>!c.enabled).map(c=>c.slug));
+  const visible=(t:typeof tools[number])=>settings.get(t.id)?.enabled!==false&&!hidden.has(t.category);
+  const featured=(t:typeof tools[number])=>settings.get(t.id)?.featured??highlights.includes(t.id);
+  const matches=tools.filter(t=>(group==="all"||group===t.category||group==="studio"&&!!t.studio||group==="office"&&["desk","office"].includes(t.studio??""))
+   &&(visibility==="any"||(visibility==="featured"?featured(t):visible(t)===(visibility==="visible")))
+   &&(t.title+" "+t.id+" "+t.keywords).toLowerCase().includes(filter.trim().toLowerCase()));
+  const active=tools.filter(visible).length;
+  const first=Math.min(page,Math.max(0,Math.ceil(matches.length/24)-1))*24;
   return <div className="owner-view">
     <nav className="owner-sections" aria-label="Owner sections">
       <label><LayoutDashboard size={18}/><select aria-label="Owner section" value={section} disabled={busy} onChange={e=>{setSection(e.target.value as Section);setNotice("");setError("");}}>{sections.map(item=><option key={item}>{item}</option>)}</select></label>
@@ -170,15 +181,26 @@ export function Owner({ signedIn,enrollmentEnabled,passwordOnly }: { signedIn:bo
     {needsReload && <div className="panel info-panel"><p role="status">Your change was saved, but the dashboard couldn’t reload. Reload the dashboard before making another change.</p><button type="button" className="button button-outline action-small" disabled={busy} onClick={async()=>{if(busyRef.current)return;busyRef.current=true;setBusy(true);setError("");try{await refresh();}catch(issue){setError(issue instanceof Error?issue.message:"Could not reload the dashboard.");}finally{busyRef.current=false;setBusy(false);}}}>Reload dashboard</button></div>}
     {!state ? <p className="muted" role="status">{error ? <button className="button button-outline action-small" onClick={() => void refresh().catch(issue => setError(issue.message))}>Retry loading</button> : "Loading owner data…"}</p> :
     <fieldset className="owner-content" disabled={busy || needsReload}><legend className="sr-only">{section}</legend>
-      {section === "Overview" && <div className="owner-metrics">{Object.entries(state.metrics).map(([key,value]) => <div className="panel info-panel" key={key}><b>{value}</b><span>{key}</span></div>)}</div>}
+      {section === "Overview" && <><div className="owner-snapshot">
+      <section><span>Public tools</span><strong>{active.toLocaleString()} <small>/ {tools.length.toLocaleString()}</small></strong>
+      <progress value={active} max={tools.length} aria-label="Public tools"/><button className="button button-primary" onClick={()=>setSection("Catalog")}>Manage catalog</button></section>
+      <section><span>Studios online</span><strong>{tools.filter(t=>t.studio&&visible(t)).length}</strong><span>{tools.filter(t=>["desk","office"].includes(t.studio??"")&&visible(t)).length} Office tools</span><button className="button button-outline" onClick={()=>{setSection("Catalog");setGroup("studio");setPage(0);setFilter("");setVisibility("any")}}>Review studios</button></section>
+      <section><span>Open reports</span><strong>{state.reports.length}</strong><span>{state.rooms.filter(r=>r.active).length} active rooms</span><button className="button button-outline" onClick={()=>setSection("Community")}>Review community</button></section></div>
+      <div className="owner-metrics">{Object.entries(state.metrics).map(([key,value]) => <div className="panel info-panel" key={key}><b>{value}</b><span>{key}</span></div>)}</div></>}
       {section === "Catalog" && <>
-        {categories.map(category => <Editor key={category.id} title={category.name} onSave={data => void submit({ action:"category",slug:category.id,enabled:data.has("enabled") })}>
+        <div className="admin-filters"><label className="field">Category visibility<select value={manageCategory} onChange={e=>chooseCategory(e.target.value)}>{categories.map(c=><option key={c.id} value={c.id}>{c.name} · {hidden.has(c.id)?"Hidden":"Public"}</option>)}</select></label>
+        {categories.filter(c=>c.id===manageCategory).map(category => <Editor key={category.id} title={category.name} onSave={data => void submit({ action:"category",slug:category.id,enabled:data.has("enabled") })}>
           {check("enabled","Show category and its tools",state.categories.find(item => item.slug===category.id)?.enabled ?? true)}
         </Editor>)}
-        <label className="field"><span>Search tools to manage</span><input type="search" value={filter} onChange={event=>{setFilter(event.target.value);}}/></label>
-        {tools.filter(tool=>tool.title.toLowerCase().includes(filter.toLowerCase()) || tool.id.includes(filter.toLowerCase())).map(tool => {
+        </div><div className="admin-filters">
+        <label className="field"><span>Search tools to manage</span><input type="search" placeholder="Search names and keywords" value={filter} onChange={event=>{setFilter(event.target.value);setPage(0)}}/></label>
+        <label className="field">Collection<select value={group} onChange={e=>{setGroup(e.target.value);setPage(0)}}><option value="all">All tools</option><option value="office">Excel & Word</option><option value="studio">All studios</option>{categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+        <label className="field">Status<select value={visibility} onChange={e=>{setVisibility(e.target.value);setPage(0)}}><option value="any">Any status</option><option value="visible">Public</option><option value="hidden">Hidden</option><option value="featured">Featured</option></select></label></div>
+        <div className="desk-row"><b>{matches.length?first+1:0}–{Math.min(matches.length,first+24)} of {matches.length} tools</b><button className="button button-outline" disabled={!first} onClick={()=>setPage(first/24-1)}>Previous</button><button className="button button-outline" disabled={first+24>=matches.length} onClick={()=>setPage(first/24+1)}>Next</button></div>
+        {matches.slice(first,first+24).map(tool => {
           const settings = state.tools.find(item => item.slug === tool.id);
           return <Editor key={tool.id} title={tool.title} onSave={data => void submit({action:"tool",slug:tool.id,enabled:data.has("enabled"),featured:data.has("featured")})}>
+            <div className="desk-row"><span>{hidden.has(tool.category)?"Category hidden":visible(tool)?"Public":"Hidden"}</span>{visible(tool)&&<a className="button button-outline" href={"/tools/"+tool.id} target="_blank" rel="noopener">Preview tool</a>}</div>
             {check("enabled","Enabled in public catalog",settings?.enabled ?? true)}{check("featured","Featured on homepage",settings?.featured ?? highlights.includes(tool.id))}
           </Editor>;
         })}

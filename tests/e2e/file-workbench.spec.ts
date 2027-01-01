@@ -74,8 +74,9 @@ test.describe("private file workbench", () => {
     await expect(page.getByText("Recipe saved in this browser. Files, fill values, and confirmations are not part of it.")).toBeVisible();
     expect(await page.evaluate(value => Object.values(localStorage).some(entry => entry.includes(value)), secretNeedle)).toBe(false);
     await button(page, "Run steps").click();
+    await page.getByRole("textbox",{name:"Save as",exact:true}).fill("Clean clients");
     const first = await downloadResult(page);
-    expect(first.name).toMatch(/\.json$/);
+    expect(first.name).toBe("Clean clients.json");
     expect(JSON.parse(first.bytes.toString("utf8"))).toEqual([
       {id: "0001", name: "Tea", email: "[REDACTED]"},
       {id: "0002", name: localFill, email: "[REDACTED]"}

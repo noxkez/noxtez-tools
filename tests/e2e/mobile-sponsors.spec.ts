@@ -1,3 +1,4 @@
+import {tools} from "../../src/lib/catalog";
 import {expect,test} from "@playwright/test";
 
 test("Home keeps the V2 sponsor rail beside the drop zone on wide displays and stacks it above Quick actions on phones", async({page})=>{
@@ -32,7 +33,7 @@ test("Home keeps the V2 sponsor rail beside the drop zone on wide displays and s
     const categories=page.getByRole("region",{name:"Browse by category",exact:true});
     await expect(categories.getByRole("link",{name:"Browse all tools",exact:true})).toHaveAttribute("href","/tools");
     const counts=await categories.locator('a[href^="/categories/"] small').allTextContents();
-    expect(counts.reduce((total,label)=>total+parseInt(label,10),0)).toBe(1029);
+    expect(counts.reduce((total,label)=>total+parseInt(label,10),0)).toBe(tools.length);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   }
 });

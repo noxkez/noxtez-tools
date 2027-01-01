@@ -110,7 +110,7 @@ export async function workbook(rows: (string | number)[][]) {
   );
   return new Blob([new Uint8Array(bytes)], { type: sheet + "sheet" });
 }
-async function documentFile(title: string, text: string) {
+export async function documentFile(title: string, text: string) {
   const { zipSync, strToU8 } = await import("fflate");
   const ns = "http://schemas.openxmlformats.org/";
   const mime =
@@ -148,7 +148,7 @@ async function documentFile(title: string, text: string) {
         '<w:document xmlns:w="' +
           ns +
           'wordprocessingml/2006/main"><w:body>' +
-          paragraph(title, true) +
+          (title ? paragraph(title, true) : "") +
           lines.map((line) => paragraph(line)).join("") +
           "</w:body></w:document>",
       ),

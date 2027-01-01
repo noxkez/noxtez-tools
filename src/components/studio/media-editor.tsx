@@ -39,6 +39,7 @@ import {
 } from "@/engine/video-transcode";
 import { Range, Color, save, errorText, type EditorProps } from "./common";
 import { readEditDraft, writeEditDraft, numberDraft } from "./edit-draft";
+import {OutputName,namedFile} from "../output-name";
 import { FileActions } from "../file-actions";
 
 const presets: Record<string, number[]> = {
@@ -83,6 +84,7 @@ export default function MediaEditor({
   const [look, setLook] = useState(() => recovered(editDraftId));
   const [past, back] = useState<Look[]>([]),
     [future, forward] = useState<Look[]>([]);
+  const [filename,rename]=useState("");
   const [section, setSection] = useState("Adjust");
   const [layerId, selectLayer] = useState(0);
   const [loop, setLoop] = useState(false);
@@ -316,9 +318,7 @@ export default function MediaEditor({
       if (stop.signal.aborted) return;
       const file = new File(
         [blob],
-        (still ? "frame" : movie ? "edited-video" : "photo-editor") +
-          "." +
-          extension,
+        namedFile(filename,(still ? "frame" : movie ? "edited-video" : "photo-editor") + "." + extension),
         { type: blob.type },
       );
       setResult(file);
@@ -355,9 +355,11 @@ export default function MediaEditor({
       }}
     >
       <div className="editor-tools">
+        <select className="creative-mode" aria-label="Editing panel" value={section} disabled={busy} onChange={e=>setSection(e.target.value)}>{sections.map(([name])=><option key={name}>{name}</option>)}</select>
         {sections.map(([name, Icon]) => (
           <button
             key={name}
+            className="creative-section"
             type="button"
             disabled={busy}
             aria-pressed={name === section}
@@ -370,9 +372,8 @@ export default function MediaEditor({
         <button
           disabled={busy}
           onClick={() => compareTo(!compare)}
-          aria-pressed={compare}
         >
-          Original
+          {compare?"Show edits":"View original"}
         </button>
         <button disabled={busy} onClick={openFile}>
           <FolderOpen size={17} />
@@ -775,6 +776,7 @@ export default function MediaEditor({
               </button>
             </>
           )}
+          <OutputName value={filename} set={rename} example={movie?"edited-video":"photo-editor"}/>
           {section === "Export" &&
             (movie ? (
               <>
@@ -898,7 +900,7 @@ export default function MediaEditor({
                   <video controls src={resultUrl} aria-label="Exported video" />
                   <button
                     className="button button-primary"
-                    onClick={() => save(result.name, result)}
+                    onClick={() => save(namedFile(filename,result.name), result)}
                   >
                     Download {container}
                   </button>

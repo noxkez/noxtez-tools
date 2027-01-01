@@ -117,7 +117,8 @@ for (const phone of [false, true]) {
       await p
         .getByLabel("Open local file")
         .setInputFiles({ name: "image.png", mimeType: "image/png", buffer });
-      await button(p, "Layers").click();
+      if (phone) await p.getByLabel("Editing panel").selectOption("Layers");
+      else await button(p, "Layers").click();
       await button(p, "Add box").click();
       await button(p, "Add ellipse").click();
       await p.getByLabel("Layer color").fill("#ff0000");
@@ -165,7 +166,8 @@ for (const phone of [false, true]) {
           Number(await p.getByLabel("Video playhead").inputValue()),
         )
         .toBeGreaterThan(0.25);
-      await button(p, "Layers").click();
+      if (phone) await p.getByLabel("Editing panel").selectOption("Layers");
+      else await button(p, "Layers").click();
       await button(p, "Add box").click();
       await p.getByLabel("Layer color").fill("#ff00ff");
       await p.getByRole("slider", { name: "Travel X" }).press("ArrowRight");

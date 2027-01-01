@@ -1,4 +1,5 @@
 "use client";
+import {namedFile} from "../output-name";
 import { useRef, useState } from "react";
 import { Download, X } from "lucide-react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
@@ -6,11 +7,13 @@ import { save, errorText } from "./common";
 import { exportPicture } from "@/engine/creative";
 
 export function PdfExport({
+  filename,
   doc,
   page,
   bytes,
   disabled,
 }: {
+  filename:string;
   doc: PDFDocumentProxy | null;
   page: number;
   bytes?: Uint8Array;
@@ -40,7 +43,7 @@ export function PdfExport({
       const count = last - first + 1;
       if (count > 80 && format !== "PDF")
         throw Error("Select at most 80 pages per conversion.");
-      const prefix = "pages-" + first + "-" + last;
+      const prefix = namedFile(filename,"pages-" + first + "-" + last+"."+format.toLowerCase()).split(".")[0];
       if (format === "PDF") {
         say("Preparing pages…");
         const { PDFDocument } = await import("pdf-lib");
@@ -93,7 +96,7 @@ export function PdfExport({
         const name =
           "page-" + String(i).padStart(3, "0") + "." + format.toLowerCase();
         if (count === 1) {
-          save(name, blob);
+          save(namedFile(filename,name), blob);
           return;
         }
         total += blob.size;

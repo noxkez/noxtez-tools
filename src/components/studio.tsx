@@ -15,6 +15,8 @@ import {bindPersistentStudioEdits} from "./studio/edit-draft";
 import type {EditorProps} from "./studio/common";
 import {SourceFilePreviews} from "./source-file-previews";
 const editors={
+ desk:dynamic<EditorProps>(()=>import("./studio/desk")),
+ creator:dynamic<EditorProps>(()=>import("./studio/creator")),
  "video-editor":dynamic<EditorProps>(()=>import("./studio/media-editor")),
  "image-collage":dynamic<EditorProps>(()=>import("./studio/collage")),
  "video-clip":dynamic<EditorProps>(()=>import("./studio/video-clip")),
@@ -47,7 +49,7 @@ const editors={
  media:dynamic<EditorProps>(()=>import("./studio/media"))
 };
 // These editors already show the selected source in their own workspace.
-const studioSourcePreview=new Set(["advanced","organize","photo","pdf","media","video-clip","video-compress","image-collage","video-editor"]);
+const studioSourcePreview=new Set(["desk","office","advanced","organize","photo","pdf","media","video-clip","video-compress","image-collage","video-editor"]);
 export function Studio({tool}:{tool:Tool}){
   const [files,setFiles]=useState<File[]>([]);
   const [mounted,setMounted]=useState(false),[opening,setOpening]=useState(false);
@@ -85,12 +87,28 @@ export function Studio({tool}:{tool:Tool}){
     }
     return latest;
   }
+  // While validation or tab storage is pending, keep subsequent drops in order.
+  const additions=useRef<File[][]|null>(null);
   async function add(selected:File[]){
+    if(!tool.multiple){await openBatch(selected,[]);return}
+    if(additions.current){additions.current.push(selected);return}
+    const queue=[selected];
+    additions.current=queue;
+    let accepted=files;
+    try{
+      while(queue.length&&additions.current===queue){
+        accepted=(await openBatch(queue.shift()!,accepted))??accepted;
+      }
+    }finally{
+      if(additions.current===queue)additions.current=null;
+    }
+  }
+  async function openBatch(selected:File[],previous:File[]){
     if(!selected.length)return;
     const request=++token.current;
     setOpening(true);
     setRecoveryBusy(false);setRecoveryIssue("");
-    const list=tool.multiple?[...files,...selected]:selected;
+    const list=tool.multiple?[...previous,...selected]:selected;
     try{
       if(tool.input==="file")await validateFiles(tool,list);
       if(request!==token.current)return;
@@ -103,6 +121,7 @@ export function Studio({tool}:{tool:Tool}){
       setEditDraftId(undefined);setRetainEdits(false);setInlineConsent(false);setDeviceActive(false);
       setFiles(list);restart(n=>n+1);setError("");
       if(tool.input==="file")rememberFiles(selected,tool.id);
+      return list;
      }catch(e){if(request===token.current)setError(e instanceof Error?e.message:"Unable to open file.");}
     finally{if(request===token.current)setOpening(false);}
   }
@@ -145,7 +164,7 @@ export function Studio({tool}:{tool:Tool}){
         }catch{/* Old files may no longer match this studio. */}
       }
     });
-    return ()=>{cancelled=true;++token.current;const binding=deviceEdits.current;deviceEdits.current=undefined;if(binding)void binding.close();};
+    return ()=>{cancelled=true;additions.current=null;++token.current;const binding=deviceEdits.current;deviceEdits.current=undefined;if(binding)void binding.close();};
   },[tool.id]);
   async function removeLegacyInlineRecovery(){
     if(recoveryBusy||!inlineConsent||!editDraftId)return;
@@ -222,8 +241,10 @@ export function Studio({tool}:{tool:Tool}){
       <button className="button button-primary" disabled={!mounted||opening} onClick={()=>picker.current?.click()}><FileUp size={17}/>{files.length?tool.multiple?"Add files":"Replace file":tool.multiple?"Choose files":"Choose a file"}</button>
       <span>{files.length?files.length===1?files[0].name:files.length+" files":"or drop files here"+(tool.maxBytes===Number.MAX_SAFE_INTEGER?"":" · "+fileSize(tool.maxBytes)+" per file")}{tool.multiple&&<small> · Up to {tool.maxFiles} files{tool.maxInputBatchBytes!==Number.MAX_SAFE_INTEGER&&", "+fileSize(tool.maxInputBatchBytes ?? MAX_BATCH_BYTES)+" total"}</small>}</span>
       {!!files.length&&<FileActions files={files} toolId={tool.id}/>}
-      {!!files.length&&<button className="button destructive" disabled={recoveryBusy||!deviceReady} onClick={()=>void clearFiles()}>Clear</button>}
+      {!!files.length&&<button className="button destructive" disabled={opening||recoveryBusy||!deviceReady} onClick={()=>void clearFiles()}>Clear</button>}
     </div>}
+    {files.length>0&&!studioSourcePreview.has(tool.studio!)&&<SourceFilePreviews files={files}/>}
+    {!!ready && !immersive && <Editor key={revision} id={tool.id} files={files} editDraftId={deviceEditId??(retainEdits?editDraftId:undefined)}/>}
     {tool.input==="file"&&<p className="small muted">File formats: {formatSpec.label}{formatSpec.browserDependent&&" · Browser codec support varies."}</p>}
     {files.length===1&&editDraftSupported&&!deviceActive&&inlineConsent&&<label className="visual-row"><span><input type="checkbox"
       checked={inlineConsent} disabled={recoveryBusy} onChange={()=>void removeLegacyInlineRecovery()}/>
@@ -238,7 +259,5 @@ export function Studio({tool}:{tool:Tool}){
       clearTextDraft(editDraftId);
       setRetainEdits(false);
     }}/> Keep these edits in this tab</span><small>Photo adjustments, page order, and up to 40 PDF text marks, notes, checks or highlights. Export other PDF edits and signatures before refreshing.</small></label>}
-    {files.length>0&&!studioSourcePreview.has(tool.studio!)&&<SourceFilePreviews files={files}/>}
-    {!!ready && !immersive && <Editor key={revision} id={tool.id} files={files} editDraftId={deviceEditId??(retainEdits?editDraftId:undefined)}/>}
   </div>;
 }

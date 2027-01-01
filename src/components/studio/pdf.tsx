@@ -1,4 +1,5 @@
 "use client";
+import {OutputName,namedFile} from "../output-name";
 import {PdfExport} from "./pdf-export";
 import {ExportCenter} from "../export-center";
 import {useEffect,useRef,useState} from "react";
@@ -28,6 +29,7 @@ function restoreOrder(value:unknown,pages:number):PageOrder[]{
     ?value.map(m=>({p:m.p,r:m.r})):initial;
 }
 export default function Pdf({id,files,editDraftId}:EditorProps){
+ const [filename,rename]=useState("");
  const [saved]=useState(()=>readEditDraft(editDraftId));
  const [pdf,setPdf]=useState<PDFDocumentProxy>(),[err,error]=useState(""),[busy,setBusy]=useState("Opening pages…");
  const [page,go]=useState(0),[zoom,magnify]=useState(()=>numberDraft(saved.zoom,50,250,100)),[quality,setQuality]=useState(()=>numberDraft(saved.quality,15,95,70));
@@ -82,14 +84,14 @@ export default function Pdf({id,files,editDraftId}:EditorProps){
    if(!pdf)return;
    error("");setResult("");setBusy("Preparing file…");
    try{
-    if(extract){save("document.txt",out);return;}
+    if(extract){save(namedFile(filename,"document.txt"),out);return;}
     if(compress&&!flatten){
       const {repackPdf}=await import("@/engine/pdf-compress");
       const packed=await repackPdf(new Uint8Array(await files[0].arrayBuffer()));
       if(packed.status==="compressed"){
         setResult("Kept text, links and forms. Saved "+(files[0].size-packed.bytes.length).toLocaleString()+" bytes · "+
           files[0].size.toLocaleString()+" → "+packed.bytes.length.toLocaleString()+" bytes.");
-        save("pdf-compress.pdf",new Blob([new Uint8Array(packed.bytes)],{type:"application/pdf"}));
+        save(namedFile(filename,"pdf-compress.pdf"),new Blob([new Uint8Array(packed.bytes)],{type:"application/pdf"}));
       }else if(packed.status==="not-smaller")setResult("No smaller copy was found without losing features. The original is unchanged; no file was saved.");
       else setResult("Couldn’t verify a smaller copy that keeps this PDF’s features. The original is unchanged; no file was saved.");
       return;
@@ -115,13 +117,13 @@ export default function Pdf({id,files,editDraftId}:EditorProps){
      }
      if(images){
        const {zipSync}=await import("fflate");
-       save("pages.zip",new Blob([new Uint8Array(zipSync(pages,{level:0}))],{type:"application/zip"}));return;
+       save(namedFile(filename,"pages.zip"),new Blob([new Uint8Array(zipSync(pages,{level:0}))],{type:"application/zip"}));return;
      }
     }
     const bytes=new Uint8Array(await target.save());
     if(compress&&bytes.length>=files[0].size){setResult("The flattened copy was not smaller. Try a lower quality. No file was saved.");return;}
     setResult("Saved "+Math.ceil(bytes.length/1024)+" KB · Original "+Math.ceil(files[0].size/1024)+" KB");
-    save(compress?"pdf-compress-flattened.pdf":id+".pdf",new Blob([bytes],{type:"application/pdf"}));
+    save(namedFile(filename,compress?"pdf-compress-flattened.pdf":id+".pdf"),new Blob([bytes],{type:"application/pdf"}));
    }catch(e){error(errorText(e));}finally{setBusy("");}
  }
  function shift(i:number,step:number){const next=[...order];const [m]=next.splice(i,1);next.splice(i+step,0,m);setOrder(next);}
@@ -142,7 +144,8 @@ export default function Pdf({id,files,editDraftId}:EditorProps){
     <div className="visual-row"><button className="button button-outline" disabled={!page} onClick={()=>go(page-1)}>Previous</button>
     <span>{page+1} / {pdf.numPages}</span><button className="button button-outline" disabled={page+1===pdf.numPages} onClick={()=>go(page+1)}>Next</button></div>
     <Range name="Zoom" value={zoom} max={250} min={50} unit="%" onChange={magnify}/>
-    {(reader||images)&&<PdfExport doc={pdf} page={page} disabled={!!busy}/>}
+    <OutputName value={filename} set={rename} example={id}/>
+    {(reader||images)&&<PdfExport filename={filename} doc={pdf} page={page} disabled={!!busy}/>}
     {reader&&<button className="button button-primary" onClick={()=>window.print()}>Print current page</button>}
     {compress&&<>
       <p>Keep text, links and forms by default. Already compressed PDFs may not get smaller.</p>

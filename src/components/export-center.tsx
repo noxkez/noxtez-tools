@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import {namedFile} from "./output-name";
 import { Download, Files } from "lucide-react";
 import type { ToolOutput } from "@/engine/types";
 import type { ReportFormat } from "@/engine/result-exports";
@@ -7,6 +8,7 @@ import { save, errorText } from "./studio/common";
 import { exportPicture } from "@/engine/creative";
 
 export function ExportCenter({
+  outputName,
   id,
   title,
   text,
@@ -15,6 +17,7 @@ export function ExportCenter({
   files,
   canvas,
 }: {
+  outputName?:string;
   id: string;
   title: string;
   text?: string;
@@ -108,7 +111,7 @@ export function ExportCenter({
             : chosen.toLowerCase();
       const stem=filename.normalize("NFC").replace(/[^\p{L}\p{M}\p{N} _()-]/gu,"_").trim();
       const safe=stem && !/^(con|prn|aux|nul|com\d|lpt\d)$/i.test(stem) ? stem : id+"-result";
-      save(safe+"."+ext, blob);
+      save(outputName===undefined?safe+"."+ext:namedFile(outputName,id+"-result."+ext), blob);
     } catch (e) {
       warn(errorText(e));
     } finally {
@@ -133,10 +136,10 @@ export function ExportCenter({
             ))}
           </select>
         </label>
-        <label>File name
+        {outputName===undefined&&<label>File name
           <input type="text" value={filename} placeholder={id+"-result"} maxLength={70}
             onChange={event=>setFilename(event.target.value)} autoComplete="off" />
-        </label>
+        </label>}
         <button
           type="button"
           className="button button-primary"

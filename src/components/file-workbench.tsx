@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { OutputName,namedFile } from "./output-name";
 import { ArrowDown, ArrowUp, Download, ShieldCheck, Trash2, UploadCloud } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { fileSize, inspectFile, stageFiles, supportsInspectedFile, takeFiles, type FileInspection } from "@/lib/files";
@@ -104,6 +105,7 @@ export function FileWorkbench() {
   const [activeLegacy,setActiveLegacy]=useState("");
   const [confirmReplace,setConfirmReplace]=useState<SavedCopy|null>(null);
   const [planConflict,setPlanConflict]=useState(false);
+  const [filename,rename]=useState("");
   const [result,setResult]=useState<Result|null>(null);
   const [issue,setIssue]=useState("");
   const [status,setStatus]=useState("");
@@ -343,7 +345,7 @@ export function FileWorkbench() {
   function download(){
     if(!result)return;
     const url=URL.createObjectURL(result.blob), a=document.createElement("a");
-    a.href=url;a.download=result.name;document.body.append(a);a.click();a.remove();
+    a.href=url;a.download=namedFile(filename,result.name);document.body.append(a);a.click();a.remove();
     window.setTimeout(()=>URL.revokeObjectURL(url),30_000);
   }
   let currentKind=report?.kind;
@@ -455,7 +457,8 @@ export function FileWorkbench() {
     </div>
     {result&&<section className={styles.card} aria-labelledby="workbench-export">
       <h2 id="workbench-export">3. Review and export</h2>
-      <p><strong>{result.name}</strong> · {fileSize(result.blob.size)}</p>
+      <OutputName value={filename} set={rename} example={result.name}/>
+      <p><strong>{namedFile(filename,result.name)}</strong> · {fileSize(result.blob.size)}</p>
       <ul className={styles.list}>{result.summary.map((item,i)=><li key={i}>{item}</li>)}</ul>
       <div className={styles.row}><button type="button" className="button button-primary" onClick={download}><Download size={16} aria-hidden="true"/> Download result</button></div>
     </section>}

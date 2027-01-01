@@ -1,4 +1,5 @@
 "use client";
+import {OutputName,namedFile} from "../output-name";
 import { useEffect, useState, useRef, type PointerEvent } from "react";
 import type { PDFDocumentProxy, PageViewport } from "pdfjs-dist";
 import { PDFDocument } from "pdf-lib";
@@ -172,6 +173,7 @@ export default function Advanced({
   const nextId = useRef(1);
   const [markId, selectMark] = useState(-1);
   const [markValue, editMarkValue] = useState("");
+  const [filename,rename]=useState("");
   const [findText, setFindText] = useState("");
   const moveDraft = useRef<{ id: number; start: Point }>(null);
   const pageObjects =
@@ -1056,6 +1058,7 @@ export default function Advanced({
           Merge PDF
         </button>
         <PdfExport
+          filename={filename}
           doc={readyOutput ? pdf.current : null}
           page={page}
           bytes={downloadBytes}
@@ -1072,7 +1075,7 @@ export default function Advanced({
           onClick={() => {
             if (downloadBytes && !unsigned && !unplaced)
               save(
-                "edited.pdf",
+                namedFile(filename,"edited.pdf"),
                 new Blob([new Uint8Array(downloadBytes)], {
                   type: "application/pdf",
                 }),
@@ -1117,6 +1120,7 @@ export default function Advanced({
           />
         </div>
         <fieldset disabled={locked} className="lab">
+          <OutputName value={filename} set={rename} example="edited"/>
           <strong>{group?.title ?? mode}</strong>
           {(busy || notice) && (
             <small className="editor-status" role="status">

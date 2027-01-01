@@ -1,5 +1,6 @@
 "use client";
 
+import {OutputName,namedFile} from "./output-name";
 import {InputVersions} from "./input-versions";
 import {ExportCenter} from "./export-center";
 import {ResultRows,CompareResult} from "./result-explorer";
@@ -26,6 +27,7 @@ export function FavoriteButton({ id }: { id: string }) {
 
 export function ToolWorkspace({ tool, workflow }: { tool:Tool; workflow?:"csv-cleanup" }) {
   const [files,setFiles] = useState<File[]>([]);
+  const [filename,rename]=useState("");
   const [text,setText] = useState("");
   const [values,setValues] = useState(Object.fromEntries((tool.fields ?? []).map(field => [field.key,field.default])));
   const [keepDraft,setKeepDraft] = useState(false);
@@ -316,14 +318,14 @@ export function ToolWorkspace({ tool, workflow }: { tool:Tool; workflow?:"csv-cl
     try { await navigator.clipboard.writeText(outputText); setStatus("Copied to clipboard."); }
     catch { setStatus("Clipboard unavailable. Select the output to copy it."); }
   }
-  function download(name: string, blob: Blob) {
+  function download(name: string, blob: Blob,index?:number) {
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
-    anchor.href = url; anchor.download = name; anchor.click();
+    anchor.href = url; anchor.download = namedFile(filename,name,index); anchor.click();
     setTimeout(() => URL.revokeObjectURL(url),60_000);
   }
   const formatSpec = toolFileFormatSpec(tool);
-  return <div className="processor">
+  return <div className="processor" data-topic={tool.category}>
     <section className="panel processor-input" aria-labelledby="input-heading">
       <div className="panel-header"><h2 id="input-heading">Input</h2>{!tool.input && tool.fields?.length && <button className="button button-outline action-small" type="button" disabled={locked} onClick={()=>{setValues(Object.fromEntries(tool.fields!.map(f=>[f.key,f.default])));resetOutput();}}>Reset examples</button>}{tool.input === "text" && tool.sample && <button className="button button-outline action-small" type="button" disabled={locked} onClick={() => { generation.current++; resetOutput(); setText(tool.sample!); }}>Use sample</button>}</div>
       <form className="processor-form" onKeyDown={event=>{
@@ -367,18 +369,19 @@ export function ToolWorkspace({ tool, workflow }: { tool:Tool; workflow?:"csv-cl
       <div className="output-body" aria-busy={busy}>
         {!output && files.length>0&&<SourceFilePreviews files={files}/>}
         {!output && !files.length && <div className="output-empty"><span className="tool-icon tone-violet"><Download size={20}/></span><p>{busy ? "Processing locally…" : "Your result will appear here."}</p></div>}
+        {output && !output.rows && <OutputName value={filename} set={rename} example={workflow??tool.id}/>}
         {output?.rows && <ResultRows tool={tool} rows={output.rows} save={blob=>download((workflow??tool.id)+".json",blob)}/>}
         {!output?.rows && outputText !== undefined && <pre className="tool-output-text" tabIndex={0}>{outputText}</pre>}
         {output?.files?.[0]?.blob.type.startsWith("image/") && <Preview blob={output.files[0].blob}/>}
         {tool.id==="image-compress"&&!!files.length&&!!output?.files?.length&&<SizeChange before={files} after={output.files.map(f=>f.blob)}/>}
         {!!output?.files?.length&&<FileActions toolId={tool.id} results files={output.files.map(({name,blob})=>new File([blob],name,{type:blob.type}))}/>}
-        {output?.files?.map((item,index) => <button className="button button-outline output-download" key={item.name+index} onClick={() => download(item.name,item.blob)}><Download size={16}/><span>{item.name}</span><small>{fileSize(item.blob.size)}</small></button>)}
+        {output?.files?.map((item,index) => <button className="button button-outline output-download" key={item.name+index} onClick={() => download(item.name,item.blob,output.files!.length>1?index:undefined)}><Download size={16}/><span>{namedFile(filename,item.name,output.files!.length>1?index:undefined)}</span><small>{fileSize(item.blob.size)}</small></button>)}
         {output && outputText !== undefined && !output.files?.length && <button className="button button-outline" onClick={() => {
           const format = tool.output?.toLowerCase();
           const ext = format === "json" || format === "csv" ? format : "txt";
           download((workflow ?? tool.id)+"."+ext,new Blob([outputText],{ type:ext === "json" ? "application/json" : ext === "csv" ? "text/csv;charset=utf-8" : "text/plain;charset=utf-8" }));
         }}><Download size={16}/> Download result</button>}
-        {output&&!output.rows&&<ExportCenter id={tool.id} title={tool.title} text={output.text} files={output.files}/>}
+        {output&&!output.rows&&<ExportCenter outputName={filename} id={tool.id} title={tool.title} text={output.text} files={output.files}/>}
         {allowsRecovery&&<CompareResult key={draftKey} value={outputText&&outputText.length<=100000&&allowsGenericDraftText(tool,outputText)?outputText:undefined}/>}
         <p role="status" className={status ? "small muted" : "sr-only"}>{status}</p>
       </div>

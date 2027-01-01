@@ -122,6 +122,10 @@ export function ResultRows({
 // Kept in this component only. Never store output in drafts or send it to a server.
 export function CompareResult({ value }: { value?: string }) {
   const [pinned, pin] = useState<string>();
+  const match=(s?:string)=>s?.match(/^(-?\d+(?:\.\d+)?(?:e[+-]?\d+)?) ([^\n]{1,36})$/i);
+  const old=match(pinned),next=match(value);
+  const amount=Number(next?.[1]),base=Number(old?.[1]);
+  const scale=Math.max(1,Math.abs(amount),Math.abs(base));
   return (
     <>
       {value !== undefined && (
@@ -157,6 +161,11 @@ export function CompareResult({ value }: { value?: string }) {
                   value.length +
                   " now."}
           </small>
+          {old&&next&&old[2]===next[2]&&Number.isFinite(amount-base)&&<div className="scenario-bars">
+            <strong>Change · {amount>base?"+":""}{+(amount-base).toPrecision(10)} {next[2]}</strong>
+            <label>Current · {value}<progress value={Math.abs(amount)} max={scale}/></label>
+            <label>Pinned · {pinned}<progress value={Math.abs(base)} max={scale}/></label>
+          </div>}
           <pre tabIndex={0}>{pinned}</pre>
         </section>
       )}

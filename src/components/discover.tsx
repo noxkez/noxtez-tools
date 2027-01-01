@@ -336,7 +336,13 @@ export function ToolDirectory({ initial = "" }: { initial?: string }) {
     const enabled = new Set(tools.map(tool => tool.category));
     return navigationCategories.filter(item => enabled.has(item.id));
   },[tools]);
-  return <><div className="directory-controls">
+  return <>{!initial&&!category&&!query.trim()&&<nav className="studio-launchers" aria-label="Featured workspaces">{[
+      ["creator-studio","Creator Studio","Covers & scripts","camera"],
+      ["excel-summary","Excel","Group & summarize","table"],
+      ["docx-editor","Word","Review & revise","write"],
+      ["invoice-maker","Invoices","Prepare a bill","file"]
+    ].map(([id,title,description,icon])=>tools.some(t=>t.id===id)&&<Link prefetch={false} key={id} href={toolPath(id)}>
+     <span><b>{title}</b><small>{description}</small></span><i><ToolIcon name={icon} size={26}/></i></Link>)}</nav>}<div className="directory-controls">
     <label className="inline-search"><Search size={18}/><input value={filter} onChange={event => {setFilter(event.target.value)}} placeholder="Search the catalog" aria-label="Search the catalog"/></label>
     {!initial && <label className="category-select"><span className="sr-only">Category</span><select value={category} onChange={event => {setCategory(event.target.value)}}><option value="">All categories</option>{categoryOptions.map(item => <option key={item.id} value={item.id}>{getCategory(item.id)?.name}</option>)}</select></label>}
     </div><p className="result-count" aria-live="polite">{results.length} {results.length === 1 ? "tool" : "tools"} <HardDrive size={14}/> Browser processing</p>

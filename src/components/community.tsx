@@ -10,7 +10,7 @@ import { Avatar } from "./avatar";
 
 type Block = { id:string;username:string };
 type Overview = { available:boolean; rooms:Room[]; me:Profile|null; blocks?:Block[] };
-type History = { messages:Message[]; before:string|null };
+type History = { version?:string; messages:Message[]; before:string|null };
 const endpoint = "/api/community";
 async function json<T>(url:string,options?:RequestInit):Promise<T> {
   const response = await fetch(url,options);
@@ -34,7 +34,11 @@ export function Community() {
   const [history,setHistory] = useState<History>({ messages:[],before:null });
   const [query,setQuery] = useState("");
   const [search,setSearch] = useState("");
-  const [message,setMessage] = useState("");
+  const [drafts,setDrafts]=useState<Record<string,string>>({});
+  const message=drafts[room]??"";
+  const [sending,setSending]=useState<{room:string,text:string}>();
+  const observed=useRef({room:"",version:""});
+  const currentRoom=useRef("");
   const [reply,setReply] = useState<Message|null>(null);
   const [error,setError] = useState("");
   const [notice,setNotice] = useState("");
@@ -51,6 +55,7 @@ export function Community() {
 
   const loadOverview = useCallback(async () => {
     const info = await json<Overview>(endpoint);
+    if(!info.me)setDrafts({});
     setOverview(info); setRoom(current => info.rooms.some(room => room.slug === current) ? current : info.rooms[0]?.slug ?? "");
     return info;
   },[]);
@@ -81,6 +86,7 @@ export function Community() {
         setOlder(true);
       } else {
         if (live && log && log.scrollHeight-log.clientHeight-log.scrollTop > 50) { setUnread(true);return; }
+        if(!search && result.version) observed.current={room,version:result.version};
         setUnread(false);setHistory(result);
         setOlder(false);
         requestAnimationFrame(() => { if (chat.current) chat.current.scrollTop = chat.current.scrollHeight; });
@@ -90,16 +96,37 @@ export function Community() {
   },[room,search]);
   useEffect(() => {
     if (!room) return;
+    currentRoom.current=room;
+    setUnread(false);
     void load();
     return () => busyLoad.current?.abort();
   },[room,load]);
   useEffect(() => {
     if (!room || older || search) return;
-    setConnection("connecting");
-    const events = new EventSource(endpoint+"/events?room="+encodeURIComponent(room));
-    events.onmessage = () => { setConnection("live"); void load(undefined,true); };
-    events.onerror = () => setConnection("reconnecting");
-    return () => events.close();
+    let events:EventSource|undefined;
+    let timer:ReturnType<typeof setTimeout>;
+    function handleVisibility(){
+      clearTimeout(timer);
+      events?.close();
+      events=undefined;
+      if(document.hidden)return;
+      setConnection("connecting");
+      events=new EventSource(endpoint+"/events?room="+encodeURIComponent(room));
+      events.onmessage = ({data})=>{
+        setConnection("live");
+        function sync(){
+          if(observed.current.room===room && observed.current.version===data)return;
+          if(busyLoad.current){timer=setTimeout(sync,200);return;}
+          void load(undefined,true);
+        }
+        clearTimeout(timer);
+        sync();
+      };
+      events.onerror=()=>setConnection("reconnecting");
+    }
+    handleVisibility();
+    document.addEventListener("visibilitychange",handleVisibility);
+    return ()=>{document.removeEventListener("visibilitychange",handleVisibility);clearTimeout(timer);events?.close()};
   },[room,older,search,load]);
 
   useEffect(() => {
@@ -122,8 +149,14 @@ export function Community() {
   async function send(event:FormEvent) {
     event.preventDefault();
     if (!message.trim() || pending) return;
-    if (await action({ action:"send",text:message,reply:reply?.id })) {
-      setMessage(""); setReply(null); setSearch(""); setQuery(""); void load();
+    setSending({room,text:message});
+    const ok=await action({ action:"send",text:message,reply:reply?.id });
+    setSending(undefined);
+    if(ok){
+      setDrafts(old=>old[room]===message?{...old,[room]:""}:old);
+      if(currentRoom.current!==room)return;
+      setReply(null);setSearch("");setQuery("");
+      if(!search)void load();
     }
   }
   const me = overview?.me, activeRoom = overview?.rooms.find(item => item.slug === room);
@@ -133,7 +166,7 @@ export function Community() {
 
   return <>
     <div className="community-grid"><aside className="panel room-nav"><div className="panel-header"><h2>Public rooms</h2><MessageCircle size={16}/></div>
-      <div className="room-links">{overview.rooms.map(item => <button key={item.slug} aria-pressed={room===item.slug} onClick={() => { setRoom(item.slug); setReply(null); setHistory({messages:[],before:null}); setSearch(""); setQuery(""); setOlder(false); }}><Hash size={16}/><span>{item.title}</span></button>)}</div>
+      <div className="room-links">{overview.rooms.map(item => <button key={item.slug} aria-pressed={room===item.slug} onClick={() => { if(room===item.slug)return;setRoom(item.slug); setReply(null); setHistory({messages:[],before:null}); setSearch(""); setQuery(""); setOlder(false); }}><Hash size={16}/><span>{item.title}</span></button>)}</div>
       <label className="mobile-room-select field"><span>Choose a public room</span><select value={room} onChange={event => { setHistory({messages:[],before:null}); setRoom(event.target.value); setReply(null); setSearch(""); setQuery("");setOlder(false); }}><option value="" disabled>Choose a room</option>{overview.rooms.map(item => <option key={item.slug} value={item.slug}>{item.title}</option>)}</select></label>
     </aside>
     <section className="panel chat-panel" aria-label="Room messages">
@@ -162,13 +195,15 @@ export function Community() {
         </article>)}
       </div>
       {unread && <button className="button button-outline unread" onClick={() => void load()}>Show latest messages</button>}
+      {sending?.room===room&&<div className="chat-outbox" role="status"><span>{sending.text}</span> Sending…</div>}
       <form className="chat-compose" onSubmit={send}>{reply && <div className="chat-reply"><span>Replying to @{reply.username}</span><button type="button" className="icon-button" aria-label="Cancel reply" onClick={() => setReply(null)}><X size={15}/></button></div>}
         {selectable ? <div><textarea rows={2} onKeyDown={event=>{
           if(event.key==="Enter" && !event.shiftKey && !event.nativeEvent.isComposing && !window.matchMedia("(pointer: coarse)").matches){
             event.preventDefault();
             if(message.trim() && !pending) event.currentTarget.form?.requestSubmit();
           }
-        }} id="community-message" aria-label="Write a message" placeholder={"Message #"+room+" · Text only"} maxLength={1500} value={message} onChange={event => setMessage(event.target.value)}/><button className="button button-primary" type="submit" disabled={!message.trim() || pending}><Send size={16}/> Send</button></div> : <p className="muted small">{me?.suspended ? "Your community identity is suspended." : "Choose a username to participate. Messages are public."}</p>}
+        }} id="community-message" aria-label="Write a message" placeholder={"Message #"+room+" · Text only"} maxLength={1500} value={message} onChange={event => {const value=event.target.value;setDrafts(old=>({...old,[room]:value}))}}/><button className="button button-primary" type="submit" disabled={!message.trim() || pending}><Send size={16}/> {sending?.room===room?"Sending…":"Send"}</button></div> : <p className="muted small">{me?.suspended ? "Your community identity is suspended." : "Choose a username to participate. Messages are public."}</p>}
+        {selectable&&message.length>0&&<small className="compose-counter">{message.length} / 1,500</small>}
         {notice && <p className="muted small" role="status">{notice}</p>}
         {error && <p className="form-error" role="alert">{error}</p>}
       </form></>}

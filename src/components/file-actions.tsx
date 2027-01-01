@@ -2,7 +2,9 @@
 
 import { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { Workflow, X } from "lucide-react";
+import { save } from "./studio/common";
+import { OutputName, namedFile } from "./output-name";
+import { FilePenLine, Workflow, X } from "lucide-react";
 import { useCatalog } from "./catalog-context";
 import { toolPath, type Tool } from "@/lib/catalog";
 import {
@@ -25,6 +27,11 @@ export function FileActions({
 }) {
   const catalog = useCatalog(),
     router = useRouter();
+  const renameDialog = useRef<HTMLDialogElement>(null);
+  const [renaming, setRenaming] = useState(false);
+  const [source, pick] = useState(0),
+    [copyName, rename] = useState("");
+  const file = files[source];
   const modal = useRef<HTMLDialogElement>(null);
   const [visible, setVisible] = useState(false);
   const [choices, setChoices] = useState<Tool[]>();
@@ -82,6 +89,87 @@ export function FileActions({
         <Workflow size={16} />
         {results ? "Use result in another tool" : "Open originals with…"}
       </button>
+      {!results && (
+        <>
+          <button
+            type="button"
+            className="button button-outline action-small"
+            onClick={() => {
+              setRenaming(true);
+              pick(0);
+              rename("");
+              renameDialog.current?.showModal();
+            }}
+          >
+            <FilePenLine size={16} />
+            Rename copy
+          </button>
+          <dialog
+            ref={renameDialog}
+            onClose={() => setRenaming(false)}
+            className="handoff"
+            aria-label="Rename copy"
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && e.target instanceof HTMLInputElement)
+                e.preventDefault();
+            }}
+          >
+            <div className="between">
+              <h2>Rename a copy</h2>
+              <button
+                type="button"
+                aria-label="Cancel rename"
+                className="icon-button"
+                onClick={() => renameDialog.current?.close()}
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <p>
+              Download the original file with a new name. This copy excludes
+              edits.
+            </p>
+            {renaming && files.length > 1 && (
+              <label className="field">
+                Source file
+                <select
+                  value={source}
+                  onChange={(e) => {
+                    pick(+e.target.value);
+                    rename("");
+                  }}
+                >
+                  {files.map((f, i) => (
+                    <option key={i} value={i}>
+                      {f.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {renaming && file && (
+              <>
+                <OutputName value={copyName} set={rename} example={file.name} />
+                <p>{namedFile(copyName, file.name)}</p>
+                <button
+                  type="button"
+                  className="button button-primary"
+                  disabled={
+                    !copyName.trim() ||
+                    namedFile(copyName, file.name) === file.name
+                  }
+                  onClick={() => {
+                    save(namedFile(copyName, file.name), file);
+                    renameDialog.current?.close();
+                  }}
+                >
+                  Download copy
+                </button>
+              </>
+            )}
+          </dialog>
+        </>
+      )}
       <dialog
         className="handoff"
         aria-label="Compatible tools"
