@@ -32,3 +32,17 @@ Check `/robots.txt`, `/sitemap.xml` and the canonical URLs after a deployment. T
 - For GET and HEAD to the apex domain under /_next/static/ and /share/v3/, allow caching and respect origin TTL. Keep existing hashed asset filenames immutable. For /robots.txt and /sitemap.xml allow a five-minute edge TTL. Never use a blanket Cache Everything rule on HTML, APIs or authenticated requests. HTML carries language-specific output and Next navigation responses vary by request headers.
 - Public catalog and assistant configuration can take ten seconds to refresh per production Worker instance. No database connections or pending promises are shared.
 - For HTTP request logs exported as newline-delimited JSON, run `node scripts/edge-report.mjs requests.ndjson` locally. Review error paths, host, cache result and origin status against Worker logs for the same interval. Exports can contain personal data. Keep them outside the repository. User agent labels are unverified and should not be used as blocking rules. Compare verified bot traffic separately. Inspect 404 referrers in Cloudflare before creating specific redirects.
+
+## Cloudflare Hyperdrive database transport
+
+Production uses the `NOXTEZ_HYPERDRIVE` binding with the existing Supabase
+restricted runtime role. Query caching is disabled to preserve fresh owner,
+session, and moderation data. The binding is selected before the direct
+`DATABASE_URL` fallback; local development still uses the existing adapter.
+The actual database password stays in Cloudflare's encrypted configuration.
+Keep `keep_vars` enabled in Wrangler to retain dashboard-managed owner/auth
+variables. Cloudflare Workers Builds uses its existing `pnpm run build`
+command; the Wrangler custom build then packages that standalone output with
+OpenNext. Deploying does not require a database migration. Verify
+`/api/health` returns HTTP 200 and `database: "ready"` and inspect the
+sanitized health log for the `hyperdrive` adapter.

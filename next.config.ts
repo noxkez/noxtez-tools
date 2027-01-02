@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const config: NextConfig = {
+  ...(process.env.WORKERS_CI === "1" ? { output: "standalone" as const } : {}),
   poweredByHeader: false,
   devIndicators: false,
   serverExternalPackages: ["@electric-sql/pglite", "postgres"],

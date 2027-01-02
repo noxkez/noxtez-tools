@@ -1,7 +1,7 @@
 import {test} from "node:test";
 import {strict as assert} from "node:assert";
 import type postgres from "postgres";
-import {transientPostgresAdapter} from "../src/server/db";
+import {transientPostgresAdapter,resolvePostgresConnection} from "../src/server/db";
 import {databaseDeadline,databaseIssue,logDatabaseIssue} from "../src/server/public-db";
 
 test("Worker Postgres queries are bounded and each client closes after its own operation",async()=>{
@@ -81,4 +81,23 @@ test("health diagnostics never serialize URLs, passwords, arbitrary codes or inp
     ["database_health_unavailable",{name:"Error",code:"unknown",stage:"adapter"}],
   ]);
   assert.doesNotMatch(JSON.stringify(calls),/SECRET|private\.example|ABCDE|PRIVATE VALUE|postgres:\/\//);
+});
+
+test("Hyperdrive takes precedence over existing direct credentials and retains local fallback",()=>{
+  assert.deepEqual(resolvePostgresConnection({connectionString:"postgres://binding"},"postgres://direct"),{url:"postgres://binding",hyperdrive:true});
+  assert.deepEqual(resolvePostgresConnection(undefined,"postgres://direct"),{url:"postgres://direct",hyperdrive:false});
+  assert.equal(resolvePostgresConnection(undefined,undefined),undefined);
+});
+
+test("Hyperdrive enables prepared queries and transactions without sharing clients",async()=>{
+  const options:boolean[]=[];
+  const query=async(_q:string,_p:unknown[],o:{prepare:boolean})=>{options.push(o.prepare);return [{ok:true}];};
+  const db=transientPostgresAdapter(()=>({
+    unsafe:query,
+    begin:async(run:(tx:unknown)=>Promise<unknown>)=>run({unsafe:query}),
+    end:async()=>{},
+  }) as unknown as ReturnType<typeof postgres>,3,true);
+  assert.deepEqual(await db.query("select $1",[1]),[{ok:true}]);
+  await db.transaction(tx=>tx.query("select $1",[2]));
+  assert.deepEqual(options,[true,true]);
 });

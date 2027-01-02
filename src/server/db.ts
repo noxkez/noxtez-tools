@@ -2,6 +2,7 @@ import { readFile,mkdir } from "node:fs/promises";
 import { resolve } from "node:path";
 import type { PGlite } from "@electric-sql/pglite";
 import postgres from "postgres";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { logDatabaseIssue } from "./public-db";
 
 type Value = string | number | boolean | null;
@@ -9,7 +10,7 @@ export type Database = {
   query<T extends Record<string, unknown> = Record<string, unknown>>(query:string,params?:Value[]):Promise<T[]>;
   transaction<T>(operation:(db:Database)=>Promise<T>):Promise<T>;
 };
-export const databaseConfigured = () => Boolean(process.env.DATABASE_URL || process.env.NOXTEZ_LOCAL_DB === "1");
+
 const globalDb = globalThis as typeof globalThis & { noxtezDatabase?:Promise<Database> };
 export const migrationPath = () => resolve("supabase/migrations/0001_platform.sql");
 
@@ -26,11 +27,34 @@ type PostgresClient=ReturnType<typeof postgres>;
 export function runningOnCloudflare(){
   return typeof navigator!=="undefined"&&navigator.userAgent==="Cloudflare-Workers";
 }
-function postgresAdapter(client:PostgresClient,sql:PostgresClient|postgres.TransactionSql=client):Database {
+type HyperdriveBinding = { connectionString?: string };
+export function resolvePostgresConnection(binding:HyperdriveBinding|undefined, url:string|undefined) {
+  if(typeof binding?.connectionString==="string"&&binding.connectionString) return {url:binding.connectionString,hyperdrive:true};
+  if(url)return {url,hyperdrive:false};
+  return undefined;
+}
+
+function databaseConnection(){
+  let binding:HyperdriveBinding|undefined;
+  if(runningOnCloudflare()){
+    try{binding=(getCloudflareContext().env as unknown as {NOXTEZ_HYPERDRIVE?:HyperdriveBinding}).NOXTEZ_HYPERDRIVE;}
+    catch{/* No binding context during build; retain the existing direct configuration fallback. */}
+  }
+  return resolvePostgresConnection(binding,process.env.DATABASE_URL);
+}
+export const databaseConfigured = () => Boolean(databaseConnection() || process.env.NOXTEZ_LOCAL_DB === "1");
+export function databaseAdapterKind(){
+  const connection=databaseConnection();
+  if(connection?.hyperdrive)return "hyperdrive";
+  if(connection)return runningOnCloudflare()||process.env.NOXTEZ_POSTGRES_TRANSIENT==="1"?"postgres_transient":"postgres_pooled";
+  return "local";
+}
+
+function postgresAdapter(client:PostgresClient,sql:PostgresClient|postgres.TransactionSql=client,prepared=false):Database {
   const db:Database={
-    query:async <T extends Record<string,unknown>>(query:string,params:Value[] = []) => await sql.unsafe(query,params) as unknown as T[],
+    query:async <T extends Record<string,unknown>>(query:string,params:Value[] = []) => await sql.unsafe(query,params,{prepare:prepared}) as unknown as T[],
     transaction:operation=>"begin" in sql
-      ? client.begin(async tx=>await operation(postgresAdapter(client,tx))) as Promise<Awaited<ReturnType<typeof operation>>>
+      ? client.begin(async tx=>await operation(postgresAdapter(client,tx,prepared))) as Promise<Awaited<ReturnType<typeof operation>>>
       : operation(db),
   };
   return db;
@@ -38,7 +62,7 @@ function postgresAdapter(client:PostgresClient,sql:PostgresClient|postgres.Trans
 
 // A Worker socket belongs to the request opening it. Keep the queue scoped to
 // this adapter, and never publish an open client to another request.
-export function transientPostgresAdapter(open:()=>PostgresClient,maxConcurrent=3):Database {
+export function transientPostgresAdapter(open:()=>PostgresClient,maxConcurrent=3,prepared=false):Database {
   let active=0;
   const waiting:Array<()=>void>=[];
   async function use<T>(operation:(db:Database)=>Promise<T>):Promise<T>{
@@ -47,7 +71,7 @@ export function transientPostgresAdapter(open:()=>PostgresClient,maxConcurrent=3
     let client:PostgresClient|undefined;
     try{
       client=open();
-      return await operation(postgresAdapter(client));
+      return await operation(postgresAdapter(client,client,prepared));
     }finally{
       try{if(client)await client.end({timeout:0});}
       catch(error){logDatabaseIssue("database_worker_close_unavailable",error);}
@@ -75,9 +99,11 @@ async function connect():Promise<Database> {
   return pgliteAdapter(db);
 }
 export function getDb() {
-  const url=process.env.DATABASE_URL;
-  if(url&&(runningOnCloudflare()||process.env.NOXTEZ_POSTGRES_TRANSIENT==="1"))
-    return Promise.resolve(transientPostgresAdapter(()=>postgres(url,{max:1,prepare:false,connect_timeout:4,onnotice:()=>{}})));
+  const connection=databaseConnection();
+  if(connection?.hyperdrive)
+    return Promise.resolve(transientPostgresAdapter(()=>postgres(connection.url,{max:1,prepare:true,connect_timeout:8,onnotice:()=>{}}),3,true));
+  if(connection&&(runningOnCloudflare()||process.env.NOXTEZ_POSTGRES_TRANSIENT==="1"))
+    return Promise.resolve(transientPostgresAdapter(()=>postgres(connection.url,{max:1,prepare:false,connect_timeout:4,onnotice:()=>{}})));
   if (!globalDb.noxtezDatabase) globalDb.noxtezDatabase = connect().catch(error => { delete globalDb.noxtezDatabase; throw error; });
   return globalDb.noxtezDatabase;
 }

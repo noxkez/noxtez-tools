@@ -16,3 +16,6 @@ public/engines/
 
 test-results-everyday/
 public/share/
+
+.open-next/
+.wrangler/
