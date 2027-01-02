@@ -146,7 +146,9 @@ const pages = [
     label:
       path === "/" || path === "/workbench"
         ? "Files stay on your device"
-        : path.startsWith("/workflows/")
+        : path === "/tools"
+          ? "PDFs, images, code and more"
+          : path.startsWith("/workflows/")
           ? "Spreadsheet workflows"
           : "Noxtez.com",
     category: "general" as CategoryId,
@@ -166,6 +168,10 @@ const pages = [
 ];
 async function generate() {
   let count = 0;
+  const toolbox = "data:image/png;base64," + (await sharp("public/toolbox.webp")
+    .extract({ left: 440, top: 0, width: 780, height: 813 })
+    .resize(470, 550, { fit: "cover", position: "centre" })
+    .png().toBuffer()).toString("base64");
   // Render the artwork and lockup once per category. Only the lettering changes per tool.
   const templates = new Map<string, Buffer>();
   for (const { path, title, label, category } of pages) {
@@ -178,7 +184,8 @@ async function generate() {
     const output = join("public", cardPath(path));
     if (process.argv.includes("--dev") && existsSync(output)) continue;
     const { lines, size } = wrap(title);
-    const art = graphic(
+    const landing = path === "/" || path === "/tools";
+    const art = landing ? toolbox : graphic(
       category,
       path === "/tez"
         ? Sparkles
@@ -188,7 +195,7 @@ async function generate() {
     );
     const ink = "#10152a";
     const templateKey =
-      path === "/tools/pdf-merge" || path === "/tez" ? path : category;
+      landing ? "landing" : path === "/tools/pdf-merge" || path === "/tez" ? path : category;
     let template = templates.get(templateKey);
     if (!template) {
       const response = new ImageResponse(
@@ -202,10 +209,10 @@ async function generate() {
           }}
         >
           <img
-            width={500}
-            height={630}
+            width={landing ? 470 : 500}
+            height={landing ? 550 : 630}
             src={art}
-            style={{ position: "absolute", right: 0, top: 0 }}
+            style={{ position: "absolute", right: landing ? 28 : 0, top: landing ? 40 : 0, borderRadius: landing ? 34 : 0 }}
           />
           <div
             style={{
@@ -225,22 +232,22 @@ async function generate() {
               src={mark}
               style={{ marginRight: 10 }}
             />
-            {brand}
+            {brand} Tools
           </div>
           <div
             style={{
               display: "flex",
               position: "absolute",
               top: 78,
-              left: 320,
-              borderLeft: "2px solid #b1bfdc",
-              paddingLeft: 24,
-              fontSize: 31,
+              left: 434,
+              borderLeft: landing ? "0" : "2px solid #b1bfdc",
+              paddingLeft: 20,
+              fontSize: 25,
               color: "#334570",
               WebkitTextStroke: "0.55px #334570",
             }}
           >
-            {tagline}
+            {landing ? "" : tagline}
           </div>
           <div
             style={{

@@ -32,6 +32,9 @@ test("each published destination gets one absolute share URL and a distinct card
     assert.equal(data.alternates?.canonical, new URL(key, siteUrl).href);
     assert.equal(data.openGraph?.url, data.alternates?.canonical);
     assert.match(String(data.twitter?.title), /Local browser tools/);
+    assert.equal(data.openGraph?.siteName, brand + " Tools");
+    assert.deepEqual(data.openGraph?.images, data.twitter?.images);
+    assert.equal((data.openGraph?.images as Array<{ url: string }>)[0].url, absolute(cardPath(key)));
   }
 });
 test("tool titles, descriptions and canonical links are unique across the registry", () => {

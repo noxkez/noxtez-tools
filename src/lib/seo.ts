@@ -15,7 +15,7 @@ export function pageMetadata(
   const headline = title.includes(brand) ? title : title + " | " + brand;
   const socialTitle =
     path === "/"
-      ? brand + " · " + tagline + " for PDFs, photos, code and data"
+      ? brand + " Tools · " + tagline + " for PDFs, photos, code and data"
       : headline + " · " + tagline;
   const socialDescription =
     localFile &&
@@ -38,7 +38,7 @@ export function pageMetadata(
       title: socialTitle,
       description: socialDescription,
       url,
-      siteName: brand,
+      siteName: brand + " Tools",
       type: "website",
       locale: "en_US",
       images: [image],

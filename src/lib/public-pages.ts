@@ -5,7 +5,7 @@ export const destinations = {
   "/": [
     "Free Online Tools for PDFs, Images, Code & Data",
     "Edit PDFs, resize photos, format JSON, clean spreadsheets and run calculators. Choose a tool or drop a file to find compatible tools in your browser.",
-    "Free tools for everyday tasks",
+    "Your everyday digital toolbox",
   ],
   "/tools": [
     "All Online Tools by Category",
@@ -116,5 +116,5 @@ export function catalogPaths(list: readonly Tool[], tez: boolean) {
   ];
 }
 export function cardPath(path: string) {
-  return "/share/v2" + (path === "/" ? "/home" : path) + ".jpg";
+  return "/share/v3" + (path === "/" ? "/home" : path) + ".jpg";
 }

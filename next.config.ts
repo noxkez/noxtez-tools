@@ -15,7 +15,7 @@ const config: NextConfig = {
   },
   async headers() {
     return [
-      {source:"/share/v2/:path*",headers:[{key:"Cache-Control",value:"public, max-age=3600, s-maxage=86400"}]},
+      {source:"/share/v3/:path*",headers:[{key:"Cache-Control",value:"public, max-age=3600, s-maxage=86400"}]},
       {source:"/:file(robots\\.txt|sitemap\\.xml)",headers:[{key:"Cloudflare-CDN-Cache-Control",value:"public, max-age=300"}]},
       { source: "/:path*", headers: [
       { key: "X-Content-Type-Options", value: "nosniff" },
