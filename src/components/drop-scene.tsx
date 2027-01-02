@@ -8,9 +8,9 @@ export function DropScene({ decoration }: { decoration?: "tray" } = {}) {
   return (
     <div className={decoration ? "tray-art" : "drop-scene artbutton"}>
       <img
-        src="/drop-art.svg"
-        width={406}
-        height={286}
+        src="/pearl-folder.webp"
+        width={980}
+        height={613}
         alt=""
         draggable={false}
       />

@@ -26,6 +26,19 @@ function useFiles(){
  },[]);
  return {rows,issue};
 }
+function RecentThumb({row}:{row:RecentFile}){
+ const [thumb,setThumb]=useState<{file:Blob;url:string}>();
+ const file=row.file;
+ useEffect(()=>{
+   if(!file||!/^image\/(png|jpeg|webp)$/.test(file.type))return;
+   let active=true;
+   const src=URL.createObjectURL(file);
+   void import("@/engine/raster").then(({inspectRaster})=>inspectRaster(file))
+     .then(()=>{if(active)setThumb({file,url:src});}).catch(()=>{URL.revokeObjectURL(src);});
+   return ()=>{active=false;URL.revokeObjectURL(src);};
+ },[file]);
+ return <span className="recent-thumb">{thumb && thumb.file===file?<img loading="lazy" decoding="async" alt="" src={thumb.url} onError={()=>setThumb(undefined)}/>:<File size={23}/>}</span>;
+}
 export function RecentPanel({full=false}:{full?:boolean}){
  const {rows,issue}=useFiles(),tools=useCatalog(),router=useRouter(),personal=usePersonal();
  const [history,load]=useState(false);
@@ -34,10 +47,10 @@ export function RecentPanel({full=false}:{full?:boolean}){
  const fav=personal.favorite.flatMap(id=>tools.find(t=>t.id===id)??[]),recent=personal.recent.flatMap(id=>tools.find(t=>t.id===id)??[]);
  return <div className="return-area">
  <div className="recent-block"><div className="section-head"><h2>Recent files</h2>{!full?<Link href="/workbench" className="button button-outline action-small"><Workflow size={16}/>Workbench</Link>:<Link href="/settings" className="button button-outline action-small"><Settings2 size={16}/>Settings</Link>}</div>
-  <div className="return-box">
+  <div className={"return-box"+(!full&&rows.length&&!issue?" recent-strip":"")}>
    {issue?<p>{issue}</p>:!rows.length?<><b>{history?"Your next file will appear here":"File history is off"}</b><p>{history?"Recent files stay in this browser.":"Turn on local history in Settings to remember filenames. Saving file copies is optional."}</p></>:rows.slice(0,full?12:3).map(row=>{
      const tool=tools.find(t=>t.id===row.tool);
-     return <div className="recent-file" key={row.key}><File size={17}/><div><b>{row.name}</b><small>{tool?.title??"Unavailable"} · {fileSize(row.size)} · {new Date(row.time).toLocaleDateString()}</small></div>
+     return <div className="recent-file" key={row.key}>{full?<File size={17}/>:<RecentThumb row={row}/>}<div><b>{row.name}</b><small>{tool?.title??"Unavailable"} · {fileSize(row.size)} · {new Date(row.time).toLocaleDateString()}</small></div>
       {tool&&<button className="button button-outline action-small" onClick={()=>{if(row.file)stageFiles(tool.id,[row.file]);router.push(toolPath(tool.id));}}>{row.file?"Reopen":"Open tool"}</button>}
       <button className="icon-button" aria-label={"Forget "+row.name} onClick={()=>void forgetFile(row.key)}><Trash2 size={15}/></button>
      </div>;

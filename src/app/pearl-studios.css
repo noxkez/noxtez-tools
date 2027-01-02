@@ -1,0 +1,670 @@
+/* The editor itself, rather than the screen, determines whether a rail fits. */
+/* Give the canvas the full window when a large editor is actually open.
+   Keep the full navigation in the same drawer used on phones. */
+@media screen and (min-width: 1100px) {
+  .shell.pearl:has(.immersive.has-editor, .bill-studio):not(
+      :has(.focus-mode[aria-pressed="true"])
+    ) {
+    --rail: 0px;
+    --bar: 74px;
+    position: relative;
+    grid-template-columns: minmax(0, 1fr);
+    & .sidebar {
+      display: none;
+    }
+    & .workspace {
+      grid-column: 1;
+      padding-inline: 14px;
+    }
+    & .topbar {
+      grid-column: 1;
+      position: static;
+      border-radius: 30px 30px 0 0;
+      padding: 0 20px;
+      gap: 12px;
+      backdrop-filter: none;
+      z-index: auto;
+    }
+    & .topbar .mobile-menu,
+    & .topbar .mobile-brand {
+      display: inline-flex;
+    }
+    & .topbar .mobile-brand {
+      font-size: 25px;
+    }
+    & .topbar .global-search-wrap {
+      flex: 0 0 42px;
+      width: 42px;
+    }
+    & .topbar .global-search {
+      min-height: 42px;
+      width: 42px;
+      padding: 0;
+      justify-content: center;
+    }
+    & .global-search span {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    & .global-shortcut,
+    & .topbar .coffee-nav span,
+    & .topbar .ask-tez span {
+      display: none;
+    }
+    & .topbar .coffee-nav,
+    & .topbar .ask-tez {
+      width: 42px;
+      padding: 0;
+    }
+    & .tool-heading {
+      position: absolute;
+      inset: 0 252px auto 268px;
+      height: var(--bar);
+      margin: 0;
+      flex-wrap: nowrap;
+      gap: 10px;
+      z-index: 1;
+    }
+    & .tool-heading > div:first-child {
+      display: flex;
+      justify-content: center;
+      gap: 9px;
+    }
+    & .tool-heading h1 {
+      font-size: clamp(19px, 1.6vw, 26px);
+      line-height: 1.08;
+    }
+    & .tool-heading .editor-category {
+      display: none;
+    }
+    & .tool-heading .actionglyph {
+      height: 34px;
+      width: 34px;
+      border-radius: 11px;
+    }
+    & .tool-heading .actionglyph svg {
+      width: 20px;
+      height: 20px;
+    }
+    & .tool-heading .tool-actions {
+      gap: 7px;
+      flex-wrap: nowrap;
+      margin-left: auto;
+    }
+    & .tool-heading .tool-actions :is(.button, .icon-button) {
+      font-size: 0;
+      gap: 0;
+      min-height: 38px;
+      width: 38px;
+      min-width: 38px;
+      padding: 0;
+      border-radius: 14px;
+    }
+    & .tool-heading .tool-actions svg {
+      width: 18px;
+      height: 18px;
+    }
+    & .visual-studio.immersive {
+      --stage: clamp(490px, calc(100dvh - 249px), 1150px);
+    }
+    & .visual-studio .creative[data-medium] .editor-footer {
+      grid-row: 1;
+      order: 0;
+    }
+    &
+      .visual-studio
+      .creative[data-medium]
+      :is(.creative-layout, .editor-tools) {
+      grid-row: 2;
+    }
+    & .visual-studio .pdf-editor .editor-tools {
+      align-self: safe center;
+      width: max-content;
+      max-width: 100%;
+      border-radius: 32px;
+      padding: 8px;
+      margin: 8px auto 13px;
+      box-shadow: var(--lift-key);
+    }
+    & .visual-studio .pdf-editor .editor-tools button {
+      border-radius: 24px;
+    }
+    &
+      .visual-studio
+      .pdf-editor
+      .editor-tools
+      button:not([aria-pressed="true"], .open-doc) {
+      background: transparent;
+      box-shadow: none;
+    }
+    & .visual-studio .pdf-editor .editor-tools button:hover {
+      background: var(--hover);
+    }
+    & .visual-studio .pdf-editor.lab {
+      background: transparent;
+      border: 0;
+      box-shadow: none;
+    }
+    & .visual-studio .pdf-bar {
+      margin-top: 10px;
+    }
+    &
+      .visual-studio
+      .bill-studio
+      :is(.bill-input, .bill-links, .bill-sheet, .bill-style) {
+      max-height: clamp(470px, calc(100dvh - 175px), 1050px);
+    }
+    & .visual-studio .bill-sheet {
+      min-height: clamp(470px, calc(100dvh - 175px), 1050px);
+    }
+  }
+  .pearl.nx .mobile-drawer[open] {
+    inset: 10px auto 10px 10px;
+    height: calc(100dvh - 20px);
+    border-radius: 25px;
+    background: var(--glass);
+  }
+  .pearl .mobile-drawer .drawer-body {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    background: transparent;
+  }
+  .pearl .mobile-drawer .drawer-body nav {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+  }
+}
+.pearl :is(.owner-record, .chat-panel, .room-nav) {
+  border: 1px solid var(--line);
+  border-radius: 23px;
+  box-shadow: var(--pearl-shadow);
+}
+.pearl
+  :is(.visual-studio, .processor, .owner-view, .community-grid, .owner-login)
+  .button {
+  min-height: 42px;
+}
+.pearl .visual-studio .editor-tools .open-doc,
+.pearl
+  .visual-studio
+  :is(.mode-options, .layer-list, .timeline)
+  button[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  box-shadow: none;
+  border: 1px solid var(--focus);
+}
+.pearl .visual-studio :is(.editor-tools, .pdf-bar) button {
+  flex-shrink: 0;
+}
+body
+  .pearl.nx
+  .visual-studio
+  :is(.editor-footer, .pdf-bar, .visual-loader)
+  .button-primary {
+  background: var(--hot);
+  border-color: transparent;
+  color: white;
+  box-shadow: var(--shine);
+}
+.pearl
+  .visual-studio
+  :is(.editor-tools, .pdf-bar, .editor-footer)
+  button:not([aria-pressed="true"]):not(.button-primary)
+  svg {
+  color: var(--ink);
+}
+.pearl .visual-studio .editor-tools button[aria-pressed="true"] svg {
+  color: var(--accent);
+}
+.pearl .visual-studio.immersive.has-editor {
+  padding: 0;
+  border: none;
+  background: none;
+  box-shadow: none;
+}
+.pearl .visual-studio .pdf-editor .edit-surface .lab {
+  background: var(--glass-hi);
+  border-radius: 16px;
+}
+.pearl .pdf-editor .edit-surface {
+  gap: 8px;
+}
+.pearl .visual-studio .page-shelf button[aria-current="page"] span {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.pearl .visual-studio .pdf-bar {
+  background: var(--key);
+  border-radius: 12px;
+}
+.pearl .visual-studio .editor-tools,
+.pearl .visual-studio .editor-footer {
+  scrollbar-width: thin;
+}
+.pearl .visual-studio .editor-tools button {
+  font-size: 12px;
+  padding-inline: 10px;
+}
+.pearl .visual-studio .inspector h2 {
+  font-size: 21px;
+  line-height: 1.24;
+}
+.pearl .visual-studio .inspector {
+  scroll-padding: 12px;
+}
+.pearl .visual-studio .creative-stage {
+  gap: 7px;
+}
+.pearl .visual-studio .creative .artboard canvas {
+  object-fit: contain;
+}
+.pearl .pearl-hist {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+.pearl .pearl-hist canvas,
+.pearl .motion-curve {
+  display: block;
+  width: 100%;
+  height: auto;
+  color: var(--accent);
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background:
+    linear-gradient(var(--seam) 1px, transparent 1px),
+    linear-gradient(90deg, var(--seam) 1px, transparent 1px), var(--surface);
+  background-size: 20% 25%;
+}
+.pearl .pearl-hist figcaption {
+  display: flex;
+  gap: 16px;
+  font-size: 12px;
+}
+.pearl .pearl-hist span:before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  display: inline-block;
+  margin-right: 5px;
+  background: #fa3c28;
+}
+.pearl .pearl-hist span:nth-child(2):before {
+  background: #249c6a;
+}
+.pearl .pearl-hist span:nth-child(3):before {
+  background: #2174ed;
+}
+.pearl .motion-picks,
+.pearl .look-strip,
+.pearl .bill-links {
+  display: flex;
+  align-items: stretch;
+  gap: 9px;
+  min-width: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  padding: 8px;
+}
+.pearl .motion-picks button,
+.pearl .bill-links button,
+.pearl .look-strip button {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  flex: 1;
+  border-radius: 14px;
+  box-shadow: var(--lift-key);
+  background: var(--key);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 590;
+  padding: 10px 5px;
+  min-height: 48px;
+}
+.pearl .motion-picks button[aria-pressed="true"],
+.pearl .look-strip button[aria-pressed="true"],
+.pearl .bill-links button:hover {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  box-shadow: 0 0 0 2px var(--focus);
+}
+.pearl .look-strip button {
+  min-width: 78px;
+  padding: 4px 4px 6px;
+}
+.pearl .look-strip canvas {
+  width: 100%;
+  height: clamp(50px, 7.6vh, 90px);
+  object-fit: cover;
+  border-radius: 11px;
+}
+.pearl .creative .timeline .frame-strip .cut-range {
+  border-color: var(--accent);
+}
+.pearl .creative .timeline .frame-strip .cut-cursor {
+  background: var(--accent);
+}
+.pearl .visual-studio[data-tool="invoice-maker"] {
+  container-type: inline-size;
+  padding: 12px;
+}
+.pearl .visual-studio .bill-studio {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: 76px minmax(255px, 32%) minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+.pearl .bill-studio :is(.bill-input, .bill-links, .bill-sheet, .bill-style) {
+  max-height: clamp(465px, calc(100dvh - 245px), 920px);
+  overflow: auto;
+  scrollbar-width: thin;
+  scroll-padding: 12px;
+  min-width: 0;
+}
+.pearl .bill-input,
+.pearl .bill-style,
+.pearl .bill-links {
+  border-radius: 18px;
+  background: var(--glass);
+  padding: 14px;
+  border: 1px solid var(--line);
+}
+.pearl .bill-links {
+  flex-direction: column;
+  padding: 7px;
+  gap: 14px;
+}
+.pearl .bill-links button {
+  flex: none;
+  min-height: 63px;
+}
+.pearl .bill-input fieldset {
+  border-top: 1px solid var(--line);
+  padding: 12px 1px;
+  margin: 0;
+}
+.pearl .bill-input legend,
+.pearl .bill-style h3 {
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+}
+.pearl .bill-input p {
+  font-size: 13px;
+  color: var(--muted);
+}
+.pearl .bill-input .button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.pearl .bill-output {
+  min-width: 0;
+  display: grid;
+  gap: 16px;
+  align-items: start;
+}
+.pearl .bill-sheet {
+  background: #fffefa;
+  border-top: 4px solid;
+  color: #221a16;
+  box-shadow:
+    0 12px 22px #40210b26,
+    0 1px 2px #40210b40;
+  border-radius: 6px;
+  padding: clamp(16px, 2.15cqw, 42px);
+  min-height: 440px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.pearl .bill-sheet h2 {
+  font-weight: 730;
+  letter-spacing: -0.055em;
+  font-size: clamp(25px, 3cqw, 48px);
+  line-height: 1.1;
+  margin: 12px 0;
+}
+.pearl .bill-sheet :is(small, p) {
+  color: #514943;
+  white-space: pre-wrap;
+}
+.pearl .bill-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 0;
+  border-top: 1px solid #e7dfda;
+  margin-top: 14px;
+}
+.pearl .bill-line b,
+.pearl .bill-line strong {
+  font-weight: 700;
+  font-size: 1.25em;
+}
+.pearl .bill-sheet table {
+  width: 100%;
+  table-layout: fixed;
+  color: #211d1a;
+  text-align: right;
+  font-size: 13px;
+}
+.pearl .bill-sheet :is(td, th) {
+  padding: 9px 3px;
+  text-align: right;
+  white-space: normal;
+  background: none;
+  border-bottom: 1px solid #ded3c9;
+}
+.pearl .bill-sheet th {
+  background: #f1ece8;
+  color: #211d1a;
+}
+.pearl .bill-sheet :is(td, th):first-child {
+  width: 38%;
+  text-align: left;
+}
+.pearl .bill-sheet :is(td, th):nth-child(2) {
+  width: 13%;
+}
+.pearl .bill-style {
+  display: grid;
+  gap: 15px;
+}
+.pearl .bill-style .mode-options {
+  flex-wrap: wrap;
+}
+.pearl .bill-style .mode-options button {
+  flex: 1;
+  padding: 8px;
+  font-size: 15px;
+}
+.pearl .bill-ink {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+.pearl .bill-ink button {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  box-shadow: var(--lift-key);
+}
+.pearl .bill-ink button[aria-pressed="true"] {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.pearl .bill-studio > section {
+  grid-column: 1/-1;
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+}
+.pearl .bill-studio > section section {
+  margin-bottom: 13px;
+}
+.pearl .bill-studio > section button {
+  margin: 0 8px 10px 0;
+}
+@container (min-width:1060px) {
+  .pearl .bill-output {
+    grid-template-columns: minmax(0, 1fr) minmax(204px, 18cqw);
+  }
+  .pearl .bill-sheet {
+    min-height: clamp(465px, calc(100dvh - 245px), 920px);
+  }
+}
+@container (min-width:860px) {
+  .pearl .visual-studio .creative[data-medium] {
+    display: grid;
+    grid-template-columns: 88px minmax(0, 1fr);
+    gap: 9px;
+    padding: 9px;
+  }
+  .pearl .creative[data-medium] .editor-tools {
+    grid-column: 1;
+    grid-row: 1;
+    max-height: var(--stage);
+    flex-direction: column;
+    padding: 8px;
+    overflow: auto;
+  }
+  .pearl .creative[data-medium] .editor-tools button {
+    display: flex;
+    width: 100%;
+    flex-direction: column;
+    text-align: center;
+    white-space: normal;
+    min-height: 56px;
+    gap: 4px;
+    padding: 7px 2px;
+  }
+  .pearl .creative[data-medium] .editor-tools svg {
+    width: 22px;
+    height: 22px;
+  }
+  .pearl .creative[data-medium] .creative-layout {
+    grid-column: 2;
+    grid-row: 1;
+    gap: 9px;
+    grid-template-columns: minmax(0, 1fr) clamp(254px, 25cqw, 376px);
+  }
+  .pearl .creative[data-medium] > :not(.creative-layout, .editor-tools) {
+    grid-column: 1/-1;
+  }
+  .pearl .creative[data-medium] .inspector {
+    padding: 15px;
+  }
+  .pearl .creative[data-medium] .editor-footer {
+    gap: 8px;
+    padding: 8px 14px;
+  }
+}
+@container (max-width:760px) {
+  .pearl .visual-studio .bill-studio {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .pearl .bill-studio .bill-links {
+    flex-direction: row;
+    gap: 7px;
+    overflow: auto;
+    padding: 7px;
+    scroll-padding: 5px;
+  }
+  .pearl .bill-studio .bill-links button {
+    min-width: 58px;
+    font-size: 11px;
+  }
+  .pearl .bill-studio .bill-input {
+    max-height: 48dvh;
+  }
+  .pearl .bill-studio .bill-output {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pearl .bill-studio .bill-sheet {
+    min-height: 265px;
+  }
+}
+@media (max-width: 760px) {
+  .pearl .visual-studio .creative[data-medium] .artboard {
+    height: auto;
+    min-height: 170px;
+    max-height: 42dvh;
+    padding: 7px;
+  }
+  .pearl .visual-studio .creative[data-medium] .artboard canvas {
+    height: auto;
+    max-height: 40dvh;
+  }
+  .pearl.nx .tool-heading.page-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 9px;
+  }
+  .pearl.nx .tool-heading.page-heading > .tool-actions {
+    display: flex;
+    flex: 0 0 auto;
+    flex-wrap: wrap;
+    max-width: 100%;
+    width: max-content;
+    gap: 7px;
+  }
+  .pearl.nx .tool-heading.page-heading > div:first-child {
+    flex: 1 0 min(185px, 100%);
+    min-width: 0;
+  }
+  .pearl.nx .tool-heading h1 {
+    overflow-wrap: anywhere;
+  }
+  .pearl .tool-heading .tool-actions .button,
+  .pearl .tool-heading .tool-actions .icon-button {
+    min-width: 40px;
+    height: 40px;
+  }
+  .pearl .visual-studio .creative .editor-tools .creative-section {
+    display: inline-flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 6px 10px;
+    font-size: 11px;
+  }
+  .pearl .visual-studio .creative .editor-tools {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    align-items: center;
+    scroll-snap-type: x proximity;
+  }
+  .pearl .visual-studio .creative .editor-tools button {
+    scroll-snap-align: start;
+  }
+  .pearl .creative .editor-tools .creative-mode {
+    order: 2;
+    flex: none;
+  }
+  .pearl .visual-studio .creative .artboard canvas {
+    max-height: 40dvh;
+  }
+  .pearl .look-strip canvas {
+    height: 51px;
+  }
+  .pearl .look-strip {
+    gap: 7px;
+  }
+}

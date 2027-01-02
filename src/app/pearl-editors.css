@@ -1,0 +1,396 @@
+/* Shared controls, including module-backed workspaces. Keep native canvas and document colors. */
+.pearl :is(h1, h2, h3) {
+  font-family: "Inter Variable", sans-serif;
+  letter-spacing: -0.044em;
+}
+.pearl .partners h2 {
+  letter-spacing: -0.025em;
+}
+.pearl
+  :is(
+    .tool-card,
+    .category-card,
+    .info-card,
+    .panel,
+    .export-center,
+    .result-block,
+    .studio-launchers a,
+    .recent-file,
+    .desk-banner,
+    .desk-delivery,
+    .desk-preview
+  ) {
+  border-radius: 20px;
+  border-color: var(--line);
+  background-color: var(--surface);
+  box-shadow: var(--pearl-shadow);
+}
+.pearl :is(.tool-card, .category-card, .info-card, .recent-file) {
+  background: linear-gradient(145deg, var(--surface), var(--panel));
+}
+.pearl .actionglyph {
+  box-shadow:
+    inset 0 1px 2px #fff8,
+    inset 0 -2px 2px #0001,
+    0 3px 6px #3d1c1433;
+}
+.pearl .actionglyph svg {
+  filter: drop-shadow(0 1px 1px #0002);
+}
+.pearl .button:not(.board-action),
+.pearl .site-footer nav a,
+.pearl .tog {
+  border-radius: 25px;
+  font-weight: 605;
+}
+body .pearl .desk .hero2 .uploadbar button.button-outline,
+body .pearl .button-outline:not(.coffee-footer),
+.pearl .tog,
+.pearl .icon-button:is(.quickstar, .panel-close),
+.pearl .tool-actions .icon-button,
+.pearl .editor-tools button,
+.pearl .mode-options button,
+.pearl .preset-list button {
+  background: var(--key);
+  border: 1px solid transparent;
+  box-shadow: var(--lift-key);
+  color: var(--ink);
+}
+body .pearl .button-primary,
+.pearl .desk .hero2 .button-primary,
+.pearl .processor .button-primary {
+  background: var(--hot);
+  border: 1px solid transparent;
+  box-shadow: var(--shine);
+  color: #fff;
+}
+body .pearl .button-primary:hover {
+  filter: brightness(1.035);
+  box-shadow: var(--shine);
+}
+body .pearl .desk .hero2 .uploadbar button {
+  height: 48px;
+  min-height: 0;
+  border-radius: 30px;
+  padding: 0 21px;
+  font-size: 15px;
+  font-weight: 620;
+  letter-spacing: -0.025em;
+}
+@container (max-width:590px) {
+  body .pearl .desk .hero2 .uploadbar button {
+    height: 42px;
+    padding: 0 10px;
+    font-size: 14px;
+    gap: 7px;
+  }
+}
+@container (max-width:340px) {
+  body .pearl .desk .hero2 .uploadbar button {
+    padding: 0 5px;
+    font-size: 13px;
+  }
+}
+.pearl
+  :is(.editor-tools, .mode-options, .preset-list, .switcher, .tool-actions)
+  button[aria-pressed="true"],
+.pearl .button-outline.is-saved {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  border-color: var(--focus);
+  box-shadow: inset 0 1px 3px #a42d101a;
+}
+.pearl dialog,
+.pearl .quick-options {
+  border: 1px solid var(--lip);
+  border-radius: 24px;
+  background: var(--glass-hi);
+  box-shadow: 0 18px 52px #33150930;
+}
+.pearl dialog::backdrop {
+  background: #2d160b47;
+  backdrop-filter: blur(3px);
+}
+.pearl .quick-options {
+  border-radius: 17px;
+}
+.pearl
+  :is(
+    .field,
+    .inline-search,
+    .category-select,
+    .output-name,
+    .visual-settings,
+    .processor,
+    .visual-studio,
+    .owner-panel,
+    .settings-panel
+  )
+  :is(
+    input:not(
+      [type="range"],
+      [type="checkbox"],
+      [type="color"],
+      [type="radio"],
+      [type="file"]
+    ),
+    textarea,
+    select
+  ) {
+  border: 1px solid var(--strong-line);
+  border-radius: 12px;
+  box-shadow:
+    inset 0 2px 5px #7841170b,
+    0 1px var(--lip);
+  color: var(--ink);
+  background-color: var(--surface);
+  max-width: 100%;
+}
+.pearl :is(input, progress) {
+  accent-color: var(--accent);
+}
+.pearl
+  :is(
+    .processor,
+    .visual-studio,
+    .tool-grid,
+    .page-heading,
+    .directory-controls,
+    .local-desk,
+    .editor-tools,
+    .studio-grid,
+    .editor-footer,
+    .creator-grid,
+    .visual-settings
+  ) {
+  min-width: 0;
+}
+.pearl .tool-heading h1 {
+  font-weight: 730;
+  letter-spacing: -0.055em;
+}
+.pearl .tool-heading .editor-category {
+  color: var(--muted);
+}
+.pearl .visual-studio,
+.pearl .processor .panel {
+  background: linear-gradient(145deg, var(--glass-hi), var(--panel));
+  border-color: var(--lip);
+  border-radius: 22px;
+}
+.pearl .visual-studio .visual-loader:not(.loaded) {
+  border-radius: 18px;
+  border: 1px dashed var(--strong-line);
+  background:
+    radial-gradient(ellipse at top left, var(--accent-soft), transparent 70%),
+    var(--panel);
+  padding: clamp(16px, 2vw, 30px);
+}
+.pearl
+  .visual-studio
+  :is(
+    .editor-tools,
+    .editor-footer,
+    .timeline,
+    .inspector,
+    .page-shelf,
+    .pro-controls,
+    .creator-controls,
+    .studio-stack > .answer,
+    .visual-output,
+    .creative-stage .visual-row
+  ) {
+  border: 1px solid var(--line);
+  background: var(--glass);
+  border-radius: 18px;
+  box-shadow:
+    0 2px 6px #3c190c09,
+    inset 0 1px 1px var(--lip);
+}
+.pearl
+  .visual-studio
+  :is(
+    .editor-tools,
+    .editor-footer,
+    .timeline,
+    .inspector,
+    .page-shelf,
+    .pro-controls,
+    .creator-controls
+  ) {
+  padding: 12px;
+  gap: 10px;
+}
+.pearl .visual-studio .editor-tools button,
+.pearl .mode-options button,
+.pearl .preset-list button {
+  border-radius: 14px;
+  min-height: 40px;
+  gap: 7px;
+}
+.pearl .visual-studio .editor-tools button[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  border-color: var(--focus);
+}
+.pearl
+  .visual-studio
+  :is(.artboard, .page-frame, .creator-stage, .canvas-well) {
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  background-color: var(--soft);
+  box-shadow: inset 0 1px 5px #33150910;
+}
+.pearl .visual-studio .editor-footer {
+  border-radius: 22px;
+  align-items: center;
+}
+.pearl .visual-studio .page-shelf [aria-current="true"] {
+  border-color: var(--accent);
+}
+.pearl .visual-studio .creative-stage .visual-row {
+  padding: 8px;
+}
+.pearl .visual-studio .frame-strip {
+  border-radius: 10px;
+}
+.pearl .visual-studio .cut-cursor {
+  background: var(--accent);
+}
+.pearl
+  .visual-studio
+  :is(.desk-paper, .sheet-scroll, .signature-studio, .ink-pad) {
+  border-radius: 13px;
+}
+.pearl .processor :is(.panel-header, .processor-actions) {
+  gap: 10px;
+}
+.pearl .processor .panel-header h2 {
+  font-weight: 690;
+  letter-spacing: -0.035em;
+}
+.pearl .processor-actions {
+  border-radius: 18px;
+}
+.pearl .visual-studio :is(.visual-range, .visual-color) {
+  color: var(--ink);
+}
+.pearl .desk .recent-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 165px), 1fr));
+  padding: 0;
+  gap: 12px;
+  background: none;
+  box-shadow: none;
+  border: 0;
+}
+.pearl .desk .recent-strip .recent-file {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 7px;
+  min-width: 0;
+  padding: 8px;
+  align-items: center;
+}
+.pearl .desk .recent-strip .recent-file > div,
+.pearl .recent-thumb {
+  grid-column: 1/-1;
+  min-width: 0;
+}
+.pearl .recent-strip .recent-file b {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pearl .recent-thumb {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  height: 82px;
+  border-radius: 13px;
+  color: var(--accent);
+  background: linear-gradient(120deg, var(--accent-soft), var(--glass-hi));
+}
+.pearl .recent-thumb img {
+  width: 100%;
+  height: 82px;
+  object-fit: cover;
+}
+.pearl .visual-studio .visual-loader:has(.studio-folder) {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: center;
+  padding: 14px;
+  justify-content: center;
+}
+.pearl .studio-folder {
+  width: min(280px, 81%);
+  height: auto;
+}
+.pearl .studio-folder + input + button {
+  border-radius: 30px;
+}
+.pearl .bill-studio .bill-links button {
+  white-space: nowrap;
+  font-size: 11px;
+  padding-inline: 2px;
+}
+.pearl .visual-studio [type="range"] {
+  accent-color: var(--accent);
+}
+.pearl .chat-log {
+  background: var(--panel);
+  border-radius: 20px;
+}
+.pearl .chat-message[data-own="true"] .chat-message-main {
+  border-color: var(--line);
+}
+@media (max-width: 700px) {
+  .pearl
+    .visual-studio
+    :is(
+      .editor-tools,
+      .editor-footer,
+      .timeline,
+      .inspector,
+      .page-shelf,
+      .pro-controls,
+      .creator-controls
+    ) {
+    padding: 8px;
+    gap: 7px;
+    border-radius: 15px;
+  }
+  .pearl .visual-studio,
+  .pearl .processor .panel {
+    border-radius: 17px;
+  }
+  .pearl .visual-studio .editor-tools {
+    scrollbar-width: thin;
+    scroll-padding: 10px;
+  }
+  .pearl .visual-studio .editor-tools button {
+    min-height: 42px;
+  }
+  .pearl .visual-studio .editor-footer {
+    bottom: calc(82px + env(safe-area-inset-bottom));
+  }
+  .pearl .visual-studio :is(input, select, textarea) {
+    font-size: 16px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  html:not([data-motion="1"])
+    .pearl
+    :is(
+      .editor-tools button,
+      .preset-list button,
+      .coffee-nav,
+      .button-outline,
+      .button-primary
+    ):hover:not(:disabled) {
+    transform: translateY(-1px);
+  }
+}

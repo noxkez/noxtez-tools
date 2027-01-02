@@ -17,6 +17,7 @@ export type Overlay = {
   fade: number;
   motionX: number;
   motionY: number;
+  entrance?: "Drift" | "Zoom" | "Rise";
 };
 
 export function newOverlay(
@@ -55,7 +56,13 @@ export function pose(layer: Overlay, time: number) {
   const opacity =
     (layer.opacity / 100) *
     (ramp ? Math.min(1, (time - from) / ramp, (until - time) / ramp) : 1);
-  return { x: x + motionX * t, y: y + motionY * t, opacity };
+  const progress = Math.min(1, (time - from) / Math.min(.65, (until - from) / 2));
+  const offset = (1 - progress) ** 3;
+  return {
+    x: x + motionX * t - (layer.entrance === "Drift" ? 26 * offset : 0),
+    y: y + motionY * t + (layer.entrance === "Rise" ? 23 * offset : 0),
+    opacity: layer.entrance ? opacity * (1 - offset) : opacity,
+  };
 }
 
 export function paintLayers(
@@ -70,6 +77,11 @@ export function paintLayers(
     if (!pos || !pos.opacity) continue;
     ctx.save();
     ctx.translate((pos.x * w) / 100, (pos.y * h) / 100);
+    if (layer.entrance === "Zoom") {
+      const progress = Math.min(1, (time - layer.from) / Math.min(.65, (layer.until - layer.from) / 2));
+      const scale = 1 - .7 * (1 - progress) ** 3;
+      ctx.scale(scale, scale);
+    }
     ctx.rotate((layer.turn * Math.PI) / 180);
     ctx.globalAlpha = pos.opacity;
     ctx.fillStyle = ctx.strokeStyle = layer.color;

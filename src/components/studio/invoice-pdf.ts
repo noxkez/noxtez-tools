@@ -24,7 +24,7 @@ export function invoiceDocument(details:InvoiceDetails,items:InvoiceItem[]){
 }
 
 // Browser fonts preserve supported international scripts without downloading a font.
-export async function makeInvoicePdf(details:InvoiceDetails,items:InvoiceItem[]){
+export async function makeInvoicePdf(details:InvoiceDetails,items:InvoiceItem[],style={ink:"#302855",face:"sans-serif"}){
  const blocks=invoiceDocument(details,items);
  const {jsPDF}=await import("jspdf");
  const doc=new jsPDF({compress:true});
@@ -36,7 +36,7 @@ export async function makeInvoicePdf(details:InvoiceDetails,items:InvoiceItem[])
  let y=76,page=0;
  function start(){
   context!.fillStyle="#fff";context!.fillRect(0,0,1050,1485);
-  context!.fillStyle="#302855";context!.fillRect(left,45,right-left,5);
+  context!.fillStyle=style.ink;context!.fillRect(left,45,right-left,5);
   y=82;
  }
  function finish(){
@@ -50,8 +50,8 @@ export async function makeInvoicePdf(details:InvoiceDetails,items:InvoiceItem[])
   for(const line of text.replace(/\r\n?/gu,"\n").replace(/\t/gu,"    ").split("\n")){
    const display=()=>{
     if(y+step>bottom){finish();start();}
-    context!.font=(bold?"bold 27px":"22px")+" sans-serif";
-    context!.fillStyle=bold?"#302855":"#162033";
+    context!.font=bold?"bold 27px "+style.face:"22px sans-serif";
+    context!.fillStyle=bold?style.ink:"#162033";
    };
    display();
    let buffer="";

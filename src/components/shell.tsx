@@ -7,6 +7,8 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  Clapperboard,
+  GraduationCap,
   History,
   Mail,
   Bot,
@@ -20,6 +22,7 @@ import {
   PanelLeftOpen,
   Search,
   Sparkles,
+  Bookmark,
   Star,
   Sun,
   Monitor,
@@ -27,6 +30,7 @@ import {
   X,
 } from "lucide-react";
 import {
+  Fragment,
   useCallback,
   useEffect,
   useMemo,
@@ -65,7 +69,7 @@ const mainNav = [
   { href: "/tools", label: "tools" as const, icon: Grid2X2 },
   { href: "/workbench", label: "workbench" as const, icon: Workflow },
   { href: "/recent", label: "recent" as const, icon: History },
-  { href: "/saved", label: "saved" as const, icon: Star },
+  { href: "/saved", label: "saved" as const, icon: Bookmark },
 ];
 export const openSearch = () =>
   window.dispatchEvent(new Event("noxtez:search"));
@@ -264,14 +268,15 @@ export function Shell({
     } catch {}
   }
   function handleHome(event: React.MouseEvent<HTMLAnchorElement>) {
-    if(event.ctrlKey||event.shiftKey||event.metaKey||event.altKey)return;
+    if (event.ctrlKey || event.shiftKey || event.metaKey || event.altKey)
+      return;
     menu.current?.close();
     panel.current?.close();
-    if(path!=="/")return;
+    if (path !== "/") return;
     event.preventDefault();
-    if(window.location.search||window.location.hash)router.replace("/");
-    window.scrollTo({top:0,behavior:"instant"});
-    document.getElementById("main")?.focus({preventScroll:true});
+    if (window.location.search || window.location.hash) router.replace("/");
+    window.scrollTo({ top: 0, behavior: "instant" });
+    document.getElementById("main")?.focus({ preventScroll: true });
   }
   function toggleSidebar() {
     collapse(!collapsed);
@@ -286,9 +291,15 @@ export function Shell({
         <div className="nav-group">
           {mainNav.map(({ href, label, icon: Icon }) => (
             <Link
-              className={"nav-link " + ((path === href || (href==="/tools" && path.startsWith("/tools/"))) ? "selected" : "")}
+              className={
+                "nav-link " +
+                (path === href ||
+                (href === "/tools" && path.startsWith("/tools/"))
+                  ? "selected"
+                  : "")
+              }
               href={href}
-              onClick={href==="/"?handleHome:undefined}
+              onClick={href === "/" ? handleHome : undefined}
               key={href}
               aria-label={label === "saved" ? t.saved : undefined}
               title={label === "workbench" ? "Workbench" : t[label]}
@@ -326,6 +337,99 @@ export function Shell({
             <MessagesSquare size={18} />
             <span>{t.community}</span>
           </Link>
+          {mobile && showTez && (
+            <button
+              className="nav-link"
+              type="button"
+              aria-haspopup="dialog"
+              aria-controls="tez-quick-chat"
+              aria-expanded={panelOpen}
+              onClick={(event) => {
+                const trigger = menuButton.current ?? event.currentTarget;
+                menu.current?.close();
+                openTez(trigger);
+              }}
+            >
+              <Sparkles size={18} aria-hidden="true" />
+              <span>Meet Tez</span>
+            </button>
+          )}
+        </div>
+        <div className="nav-group nav-categories">
+          <span className="nav-label">
+            {language === "en" ? "Studios" : t.categories}
+          </span>
+          {navigationCategories
+            .filter((category) => counts.has(category.id))
+            .map((category) => (
+              <Fragment key={category.id}>
+                <Link
+                  prefetch={false}
+                  className={
+                    "nav-link nav-" +
+                    category.color +
+                    " " +
+                    (path === "/categories/" + category.id ? "selected" : "")
+                  }
+                  href={"/categories/" + category.id}
+                  title={category.name}
+                  aria-current={
+                    path === "/categories/" + category.id ? "page" : undefined
+                  }
+                >
+                  <ToolIcon name={category.icon} size={17} />
+                  <span>
+                    {[
+                      "pdf",
+                      "design",
+                      "media",
+                      "calendar",
+                      "validation",
+                    ].includes(category.id)
+                      ? category.name
+                      : category.id === "data"
+                        ? "Data & Sheets"
+                        : category.id === "general"
+                          ? "Utilities"
+                          : category.id === "units"
+                            ? "Converters"
+                            : category.short}
+                  </span>
+                  <small className="nav-count" aria-hidden="true">
+                    {counts.get(category.id)}
+                  </small>
+                </Link>
+                {category.id === "developer" &&
+                  (
+                    [
+                      ["creator-studio", "Creator Studio", Clapperboard],
+                      ["study", "Study", GraduationCap],
+                    ] as const
+                  ).map(
+                    ([id, title, Icon]) =>
+                      tools.some((tool) => tool.id === id) && (
+                        <Link
+                          key={id}
+                          className={
+                            "nav-link " +
+                            (path === toolPath(id) ? "selected" : "")
+                          }
+                          title={title}
+                          href={toolPath(id)}
+                          prefetch={false}
+                          aria-current={
+                            path === toolPath(id) ? "page" : undefined
+                          }
+                        >
+                          <Icon size={18} />
+                          <span>{title}</span>
+                        </Link>
+                      ),
+                  )}
+              </Fragment>
+            ))}
+        </div>
+        <div className="pearl-foot">
           <Link
             href="/settings"
             className={"nav-link " + (path === "/settings" ? "selected" : "")}
@@ -346,67 +450,6 @@ export function Shell({
               <span>{t.coffee}</span>
             </button>
           )}
-          {mobile && showTez && (
-            <button
-              className="nav-link"
-              type="button"
-              aria-haspopup="dialog"
-              aria-controls="tez-quick-chat"
-              aria-expanded={panelOpen}
-              onClick={(event) => {
-                const trigger = menuButton.current ?? event.currentTarget;
-                menu.current?.close();
-                openTez(trigger);
-              }}
-            >
-              <Sparkles size={18} aria-hidden="true" />
-              <span>Meet Tez</span>
-            </button>
-          )}
-        </div>
-        <div className="nav-group nav-categories">
-          <span className="nav-label">{t.categories}</span>
-          {navigationCategories
-            .filter((category) => counts.has(category.id))
-            .map((category) => (
-              <Link
-                prefetch={false}
-                className={
-                  "nav-link nav-" +
-                  category.color +
-                  " " +
-                  (path === "/categories/" + category.id ? "selected" : "")
-                }
-                key={category.id}
-                href={"/categories/" + category.id}
-                title={category.name}
-                aria-current={
-                  path === "/categories/" + category.id ? "page" : undefined
-                }
-              >
-                <ToolIcon name={category.icon} size={17} />
-                <span>
-                  {[
-                    "pdf",
-                    "design",
-                    "media",
-                    "calendar",
-                    "validation",
-                  ].includes(category.id)
-                    ? category.name
-                    : category.id === "data"
-                      ? "Data & Sheets"
-                      : category.id === "general"
-                        ? "Utilities"
-                        : category.id === "units"
-                          ? "Converters"
-                          : category.short}
-                </span>
-                <small className="nav-count" aria-hidden="true">
-                  {counts.get(category.id)}
-                </small>
-              </Link>
-            ))}
         </div>
       </>
     );
@@ -421,7 +464,7 @@ export function Shell({
       <SupportContext.Provider value={{ language, openSupport }}>
         <div
           className={
-            "shell nx " +
+            "shell nx pearl " +
             (path === "/community" ? "chat-shell " : "") +
             (collapsed ? "is-collapsed" : "")
           }
@@ -431,7 +474,12 @@ export function Shell({
           </a>
           <aside className="sidebar" aria-label="Sidebar">
             <div className="brand-row">
-              <Link className="wordmark" href="/" onClick={handleHome} aria-label={brand + " home"}>
+              <Link
+                className="wordmark"
+                href="/"
+                onClick={handleHome}
+                aria-label={brand + " home"}
+              >
                 <NoxtezArtwork />
               </Link>
               <button
@@ -470,7 +518,8 @@ export function Shell({
             </button>
             <Link
               className="wordmark mobile-brand"
-              href="/" onClick={handleHome}
+              href="/"
+              onClick={handleHome}
               aria-label={brand + " home"}
             >
               <NoxtezArtwork />
@@ -482,7 +531,7 @@ export function Shell({
                   {language === "en"
                     ? "Search " +
                       tools.length.toLocaleString("en-US") +
-                      " tools or describe a task"
+                      " tools"
                     : searchLabel}
                 </span>
               </button>
@@ -491,7 +540,18 @@ export function Shell({
               </kbd>
             </div>
             <div className="top-actions">
-              {openSupport&&<button className="coffee-nav coffee-top-v3" type="button" title={t.coffee} aria-label={t.coffee} onClick={openSupport}><CoffeeLogo/><span>{t.coffee}</span></button>}
+              {openSupport && (
+                <button
+                  className="coffee-nav coffee-top-v3"
+                  type="button"
+                  title={t.coffee}
+                  aria-label={t.coffee}
+                  onClick={openSupport}
+                >
+                  <CoffeeLogo />
+                  <span>{t.coffee}</span>
+                </button>
+              )}
               {showTez && (
                 <button
                   className="ask-tez"
@@ -504,12 +564,12 @@ export function Shell({
                     panelOpen ? closeTez() : openTez(event.currentTarget)
                   }
                 >
-                  <svg className="stars" viewBox="0 0 24 24" aria-hidden="true">
-                    <path
-                      d="M10 4Q11.2 12.3 19 13.2Q11 14.8 10 22Q8.8 14.3 1 13.2Q8.7 12.1 10 4ZM18.5 1Q19 5 23 5.6Q19 6.2 18.5 10Q18 6 14 5.6Q18 5 18.5 1Z"
-                      fill="currentColor"
-                    />
-                  </svg>
+                  <Sparkles
+                    className="stars"
+                    size={19}
+                    strokeWidth={1.7}
+                    aria-hidden="true"
+                  />
                   <span>Ask Tez</span>
                 </button>
               )}
@@ -525,7 +585,11 @@ export function Shell({
             </div>
           </header>
           <nav className="bottomnav" aria-label="Quick navigation">
-            <Link href="/" onClick={handleHome} aria-current={path === "/" ? "page" : undefined}>
+            <Link
+              href="/"
+              onClick={handleHome}
+              aria-current={path === "/" ? "page" : undefined}
+            >
               <House />
               {t.home}
             </Link>
@@ -543,7 +607,7 @@ export function Shell({
               href="/saved"
               aria-current={path === "/saved" ? "page" : undefined}
             >
-              <Star />
+              <Bookmark />
               {language === "en" ? "Saved" : t.saved}
             </Link>
             <Link
@@ -559,7 +623,12 @@ export function Shell({
               {children}
             </main>
             <footer className="site-footer">
-              <Link className="wordmark" href="/" onClick={handleHome} aria-label={brand + " home"}>
+              <Link
+                className="wordmark"
+                href="/"
+                onClick={handleHome}
+                aria-label={brand + " home"}
+              >
                 <NoxtezArtwork />
               </Link>
               <nav aria-label="Site information">
@@ -730,7 +799,19 @@ export function Shell({
               <nav aria-label="Mobile navigation">{navContent(true)}</nav>
             </div>
           </dialog>
-          {showTez && <button className="tez-orb" type="button" title="Open Tez chat" aria-label="Open Tez chat" aria-haspopup="dialog" aria-controls="tez-quick-chat" onClick={e=>openTez(e.currentTarget)}><Bot size={26}/></button>}
+          {showTez && (
+            <button
+              className="tez-orb"
+              type="button"
+              title="Open Tez chat"
+              aria-label="Open Tez chat"
+              aria-haspopup="dialog"
+              aria-controls="tez-quick-chat"
+              onClick={(e) => openTez(e.currentTarget)}
+            >
+              <Bot size={26} />
+            </button>
+          )}
           {showTez && (
             <>
               <dialog

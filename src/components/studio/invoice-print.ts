@@ -1,6 +1,6 @@
 import type {invoiceDocument} from "./invoice-pdf";
 
-export function printInvoice(blocks:ReturnType<typeof invoiceDocument>){
+export function printInvoice(blocks:ReturnType<typeof invoiceDocument>,theme={ink:"#302855",face:"sans-serif"}){
  const frame=document.createElement("iframe");
  frame.setAttribute("title","Invoice print view");
  frame.setAttribute("aria-hidden","true");
@@ -18,8 +18,11 @@ export function printInvoice(blocks:ReturnType<typeof invoiceDocument>){
   style.textContent="@page{size:A4;margin:15mm}body{font:12pt/1.45 system-ui,sans-serif;color:#15172b;margin:0}main{border-top:4px solid #302855;padding-top:12pt}h1,h2{break-after:avoid;color:#302855}h1{font-size:25pt}h2{font-size:15pt}p{margin:4pt 0;white-space:pre-wrap;overflow-wrap:anywhere;orphans:2;widows:2}section{margin-bottom:14pt}";
   target.head.append(style);
   const main=target.createElement("main");
+  main.style.borderColor=theme.ink;
   blocks.forEach((block,index)=>{
    const section=target.createElement("section"),title=target.createElement(index?"h2":"h1");
+   title.style.color=theme.ink;
+   title.style.fontFamily=theme.face;
    title.textContent=block.title;
    section.append(title);
    for(const line of block.text){

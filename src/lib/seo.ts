@@ -60,6 +60,22 @@ export function destinationMetadata(path: keyof typeof destinations) {
 }
 
 const featured: Record<string, [string, string]> = {
+  "video-editor": [
+    "Online Video Editor for Trimming, Cropping and Captions",
+    "Trim a clip, adjust color, add captions or save a still on your device. Export WebM or MP4 where your browser supports it.",
+  ],
+  "photo-editor": [
+    "Online Photo Editor for Cropping, Color and Text",
+    "Adjust brightness and contrast, crop photos and add text layers. Compare the original with your edits and save a copy on your device.",
+  ],
+  "invoice-maker": [
+    "Free Invoice Maker with PDF Download",
+    "Build an itemized invoice with discounts, tax rates and payment terms. Save a reusable draft, print a copy or download the invoice as a PDF.",
+  ],
+  "creator-studio": [
+    "Creator Studio for Covers and Scripts",
+    "Plan a script and design a cover for your next post or video. Work with your own text and images in a local browser workspace.",
+  ],
   "pdf-merge": [
     "Merge PDF Files Online",
     "Combine up to 12 PDFs into one document. Add files one at a time, reorder them and download the merged PDF without uploading your documents.",
@@ -111,6 +127,19 @@ export function toolMetadata(tool: Tool) {
     category.name + " · " + tool.title,
     tool.input === "file",
   );
+}
+
+// Link every member of a category, even when its curated links are disabled.
+// Use the published order and never route visitors to an owner-hidden tool.
+export function relatedTools(tool: Tool, published: readonly Tool[]) {
+  const peers = published.filter(item => item.category === tool.category);
+  const position = peers.findIndex(item => item.id === tool.id);
+  const ids = new Set(tool.related);
+  if (peers.length > 1 && position >= 0) {
+    ids.add(peers[(position + 1) % peers.length].id);
+    ids.add(peers[(position + peers.length - 1) % peers.length].id);
+  }
+  return published.filter(item => item.id !== tool.id && ids.has(item.id));
 }
 export function breadcrumbs(items: [string, string][]) {
   return {

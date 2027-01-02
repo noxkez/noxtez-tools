@@ -7,7 +7,7 @@ import { DropScene } from "./drop-scene";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { Upload, Clipboard,Clock3, FileUp, HardDrive, Search, ShieldCheck, Star, Trash2, Workflow } from "lucide-react";
+import { FolderOpen, Clipboard,Clock3, FileUp, HardDrive, Search, ShieldCheck, Star, Trash2, Workflow } from "lucide-react";
 import { useDeferredValue,useEffect,useMemo,useId,useRef, useState } from "react";
 import { navigationCategories, orderToolsForNavigation, getCategory, searchTools, toolPath, type Tool } from "@/lib/catalog";
 import { inspectFile, fileSize, MAX_BATCH_BYTES, stageFiles, supportsInspectedFile, type FileInspection } from "@/lib/files";
@@ -242,8 +242,8 @@ export function UniversalDrop() {
     <input ref={fileInput} type="file" multiple hidden aria-label="Choose files" onChange={event => { if (event.target.files) void add(event.target.files); event.target.value = ""; }}/>
     {items.length === 0 ? <div className="hero2">
       <h1 id="file-drop-title">Drop a file here<span>.</span></h1>
-      <p>We’ll find the right tools for your file.</p>
-      <div className="uploadbar"><button className="button button-primary" onClick={() => {restoreAllowed.current=false;fileInput.current?.click();}} disabled={busy||!ready}><Upload size={18}/>{busy ? "Checking files…" : "Choose files"}</button>
+      <p>Get the right tools for your file.</p>
+      <div className="uploadbar"><button className="button button-primary" onClick={() => {restoreAllowed.current=false;fileInput.current?.click();}} disabled={busy||!ready}><FolderOpen size={20}/>{busy ? "Checking files…" : "Choose files"}</button>
       <button className="button button-outline" type="button" disabled={busy||!ready} onClick={()=>void paste()}><Clipboard size={16}/>Paste</button></div>
       <HomeSupport/>
       {saved&&ready&&<div className={tray.controls}>

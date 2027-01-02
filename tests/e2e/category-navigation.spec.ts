@@ -15,7 +15,7 @@ test("category navigation shares the order across desktop, mobile, Home and All 
     expect(browseOrder).toEqual(order.map(id=>"/categories/"+id));
     if(width===390)await page.getByRole("button",{name:"Open navigation"}).click();
     const nav=page.getByRole("navigation",{name:width===390?"Mobile navigation":"Primary navigation"});
-    const sidebarOrder=await nav.locator(".nav-categories a").evaluateAll(links=>links.map(link=>link.getAttribute("href")));
+    const sidebarOrder=await nav.locator('.nav-categories a[href^="/categories/"]').evaluateAll(links=>links.map(link=>link.getAttribute("href")));
     expect(sidebarOrder).toEqual(browseOrder);
   }
   await page.goto("/tools");

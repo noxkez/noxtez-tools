@@ -232,11 +232,12 @@ export function Studio({tool}:{tool:Tool}){
   const formatSpec=toolFileFormatSpec(tool);
   const immersive=tool.studio==="advanced"||["photo-editor","video-editor","image-collage"].includes(tool.id);
   const ready=tool.id==="pdf-editor"||files.length || !tool.input || tool.studio==="code" || ["text-to-pdf","html-format","invoice-batch-review","lead-follow-up"].includes(tool.id) || tool.category==="data";
-  return <div data-editor={tool.studio} className={"visual-studio panel"+(immersive?" immersive":"")+(ready?" has-editor":"")} onDragOver={e=>{if(tool.input==="file")e.preventDefault();}} onDrop={e=>{if(tool.input==="file"){e.preventDefault();void add(Array.from(e.dataTransfer.files));}}}>
+  return <div data-tool={tool.id} data-editor={tool.studio} className={"visual-studio panel"+(immersive?" immersive":"")+(ready?" has-editor":"")} onDragOver={e=>{if(tool.input==="file")e.preventDefault();}} onDrop={e=>{if(tool.input==="file"){e.preventDefault();void add(Array.from(e.dataTransfer.files));}}}>
     {opening&&<p role="status" className="small">Opening selected file…</p>}
     {error&&<p className="form-error" role="alert">{error}</p>}
     {!!ready&&immersive&&<Editor opening={opening} key={revision+":"+(files.length?"input":"example")} id={tool.id} files={files} openFile={tool.input==="file"?()=>picker.current?.click():undefined} editDraftId={deviceEditId??(retainEdits?editDraftId:undefined)}/>}
     {tool.input==="file"&&<div className={"visual-loader "+(files.length?"loaded":"")}>
+      {!files.length&&!ready&&immersive&&<img className="studio-folder" alt="" src="/pearl-folder.webp" width={980} height={613}/>}
       {mounted&&<input ref={picker} hidden aria-label="Open local file" type="file" accept={formatSpec.accept} multiple={tool.multiple} onChange={e=>{void add(Array.from(e.target.files??[]));e.target.value="";}}/>}
       <button className="button button-primary" disabled={!mounted||opening} onClick={()=>picker.current?.click()}><FileUp size={17}/>{files.length?tool.multiple?"Add files":"Replace file":tool.multiple?"Choose files":"Choose a file"}</button>
       <span>{files.length?files.length===1?files[0].name:files.length+" files":"or drop files here"+(tool.maxBytes===Number.MAX_SAFE_INTEGER?"":" · "+fileSize(tool.maxBytes)+" per file")}{tool.multiple&&<small> · Up to {tool.maxFiles} files{tool.maxInputBatchBytes!==Number.MAX_SAFE_INTEGER&&", "+fileSize(tool.maxInputBatchBytes ?? MAX_BATCH_BYTES)+" total"}</small>}</span>

@@ -2,29 +2,9 @@
 export function NoxtezArtwork() {
   return (
     <>
-      <svg className="noxtez-logo" viewBox="0 0 38 42" aria-hidden="true">
-        <path
-          d="M17 1Q19 0 21 1L36 9.5Q38 11 38 13V29Q38 31 36 32.5L21 41Q19 42 17 41L2 32.5Q0 31 0 29V13Q0 11 2 9.5Z"
-          fill="currentColor"
-        />
-        <path
-          d="M12 14L26 28"
-          stroke="var(--canvas)"
-          strokeWidth="5.5"
-          strokeLinecap="round"
-        />
-        <path
-          d="M12 28L26 14"
-          stroke="currentColor"
-          strokeWidth="9.5"
-          strokeLinecap="round"
-        />
-        <path
-          d="M12 28L26 14"
-          stroke="#4484ff"
-          strokeWidth="5.5"
-          strokeLinecap="round"
-        />
+      <svg className="noxtez-logo" viewBox="0 0 40 42" aria-hidden="true">
+        <path d="M17 1Q20 -1 23 1L36 8Q39 10 39 14V28Q39 32 36 34L23 41Q20 42 17 41L4 34Q1 32 1 28V14Q1 10 4 8Z" fill="currentColor"/>
+        <path d="M14 15L26 27M26 15L14 27" stroke="white" strokeWidth="3.5" strokeLinecap="round"/>
       </svg>
       <span aria-hidden="true">Noxtez</span>
     </>

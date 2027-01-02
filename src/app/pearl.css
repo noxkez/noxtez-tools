@@ -1,0 +1,970 @@
+/* Pearl chrome. The sponsorship rail inherits the original site palette. */
+.pearl.nx {
+  --edge: clamp(12px, 1.7vw, 32px);
+  --bar: 82px;
+  --rail: calc(clamp(202px, 16vw, 270px) + 12px);
+  --gap: clamp(16px, 1.6vw, 30px);
+  --glass: light-dark(#fcf6f2ee, #171514f5);
+  --glass-hi: light-dark(#fffdfa, #292624);
+  --glass-low: light-dark(#f4ece7, #201e1d);
+  --lip: light-dark(#fff, #ffffff21);
+  --seam: light-dark(#62391e21, #ffffff26);
+  --lift-key:
+    0 3px 6px #4e25131c, 0 1px 1px #4e25131a, inset 0 1px 1px var(--lip),
+    0 0 0 1px var(--seam);
+  --pearl-shadow:
+    0 8px 20px #81513409, 0 2px 4px #61290b0e, 0 0 0 1px var(--seam),
+    inset 0 1px 1px var(--lip);
+  --key: linear-gradient(var(--glass-hi), var(--glass-low));
+  --hot: linear-gradient(#fb512b, #cd2708 87%);
+  --shine:
+    inset 0 2px 2px #ff9878, inset 0 -1px 1px #a52c11, 0 3px 5px #b222002b,
+    0 7px 15px #df381320;
+}
+:root,
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+  }
+}
+.pearl
+  :is(
+    .sidebar,
+    .topbar,
+    .bottomnav,
+    dialog,
+    .site-footer,
+    .workspace:not(:has(.desk)),
+    .desk > :not(.partners)
+  ) {
+  --canvas: light-dark(#f9f4ef, #100f0e);
+  --surface: var(--glass-hi);
+  --soft: var(--glass-low);
+  --ink: light-dark(#201b18, #fffaf5);
+  --muted: light-dark(#685e58, #c3b9b2);
+  --subtle: var(--muted);
+  --line: light-dark(#e9dfd7, #413b38);
+  --strong-line: light-dark(#d9cbc2, #574e49);
+  --panel: light-dark(#f9f3ed, #1c1a19);
+  --hover: light-dark(#f8e9de, #352b25);
+  --focus: light-dark(#cf3714, #ff9770);
+  --accent: light-dark(#bb2c0b, #ff9375);
+  --accent-strong: light-dark(#a32207, #ffaf92);
+  --accent-soft: light-dark(#ffe2d5, #50271c);
+  --rim: var(--line);
+  --lift: var(--pearl-shadow);
+  color: var(--ink);
+}
+body:has(.pearl) {
+  background: light-dark(#ede3de, #080707);
+}
+body:has(.pearl)::before {
+  content: "";
+  position: fixed;
+  inset: -6px;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      144deg,
+      transparent 16%,
+      #fff9f5 17%,
+      #fef3ef 23%,
+      #f33b13 23.3%,
+      #b42104 30%,
+      transparent 30.2% 68%,
+      #faf5ef 68.4%,
+      #e7d4cb 79%,
+      #fdfaf7 79.2%,
+      #d93710 79.6%,
+      #bb2a08 88%,
+      #e4d6ce 88.45%
+    ),
+    linear-gradient(
+      122deg,
+      #f9eeea,
+      #cfbaae 20%,
+      #fbf6f2 21%,
+      #e1c8bb 31%,
+      #fff 32%,
+      #d6beb4 58%,
+      #fb3710 58.5%,
+      #b32e0f 62%,
+      #eee1d8 62.5%,
+      #fff
+    );
+  filter: blur(3px) brightness(var(--wall-brightness, 1));
+}
+html[data-theme="dark"] {
+  --wall-brightness: 0.25;
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) {
+    --wall-brightness: 0.25;
+  }
+}
+html body .shell.nx.pearl {
+  margin: var(--edge);
+  min-height: calc(100dvh - 2 * var(--edge));
+  background: var(--glass);
+  border-radius: 32px;
+  box-shadow:
+    0 14px 42px #3f221e2e,
+    0 5px 12px #42231b2b,
+    inset 0 0 0 1.4px var(--lip);
+}
+html body .shell.pearl .workspace {
+  background: none;
+  max-width: none;
+  padding: 0 18px 0 var(--gap);
+}
+.pearl .sidebar {
+  padding: 0 0 10px 12px;
+  top: 0;
+  max-height: calc(100dvh - 2 * var(--edge));
+  border: 0;
+  background: none;
+}
+.pearl .sidebar .brand-row {
+  padding: 0 12px 0 16px;
+}
+.pearl .wordmark {
+  font:
+    780 28px/1.12 "Inter Variable",
+    sans-serif;
+  letter-spacing: -0.062em;
+}
+.pearl .wordmark .noxtez-logo {
+  width: 38px;
+  height: 40px;
+  color: light-dark(#ed380f, #ff6036);
+  filter: drop-shadow(0 3px 2px #c1270720);
+}
+.pearl .sidebar nav,
+.pearl .mobile-drawer nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow: auto;
+  min-height: 0;
+  scroll-padding-bottom: 110px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+  padding: 14px 11px 0;
+}
+.pearl .sidebar nav {
+  background: linear-gradient(135deg, var(--glass-hi), var(--glass));
+  border-radius: 24px;
+  box-shadow: var(--pearl-shadow);
+}
+.pearl .sidebar .nav-group,
+.pearl .mobile-drawer .nav-group {
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 3px;
+  flex: none;
+  border: none;
+}
+.pearl :is(.sidebar, .mobile-drawer) .nav-link {
+  border: 0;
+  min-height: 44px;
+  border-radius: 22px;
+  padding: 8px 14px;
+  gap: 12px;
+  font-size: 15px;
+  letter-spacing: -0.025em;
+  font-weight: 530;
+  color: var(--ink);
+  background: transparent;
+  box-shadow: none;
+}
+.pearl.nx :is(.sidebar, .mobile-drawer) .nav-group .nav-link svg,
+.pearl :is(.sidebar, .mobile-drawer) .nav-link svg {
+  color: inherit;
+  width: 19px;
+  height: 19px;
+  flex: none;
+}
+.pearl.nx :is(.sidebar, .mobile-drawer) .nav-group .nav-link:hover {
+  background: var(--hover);
+}
+.pearl.nx
+  :is(.sidebar, .mobile-drawer)
+  .nav-group
+  .nav-link:is([aria-current="page"], .selected) {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  border-radius: 22px;
+  font-weight: 650;
+  box-shadow: inset 0 1px 2px #ca3a1517;
+}
+.pearl .nav-categories .nav-label {
+  margin: 18px 14px 8px;
+  padding: 0;
+  font-size: 11px;
+  text-transform: uppercase;
+  font-weight: 690;
+  letter-spacing: 0.115em;
+}
+.pearl .nav-link .nav-count {
+  font-size: 12px;
+  min-width: 0;
+  background: none;
+  color: var(--muted);
+  padding: 0;
+}
+.pearl .nav-categories .nav-count {
+  display: none;
+}
+.pearl .pearl-foot {
+  margin-top: auto;
+  position: sticky;
+  bottom: 0;
+  background: var(--panel);
+  padding: 2px 1px 12px;
+  border-top: 1px solid var(--line);
+  z-index: 1;
+  flex: none;
+  box-shadow: 0 -6px 10px var(--panel);
+}
+.pearl .pearl-foot .nav-link {
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+.pearl .pearl-foot .coffee-nav {
+  justify-content: center;
+  margin-top: 6px;
+}
+.pearl .sidebar .railbottom {
+  position: absolute;
+  right: 15px;
+  bottom: 78px;
+  padding: 0;
+  border: none;
+  z-index: 2;
+  font-size: 0;
+}
+.pearl .sidebar .railbottom a::after {
+  display: none;
+}
+.pearl .sidebar .railbottom a {
+  max-width: 38px;
+  overflow: hidden;
+}
+.pearl .sidebar .railbottom a.icon-button {
+  font-size: 0;
+  gap: 0;
+}
+.pearl .sidebar .railbottom a.icon-button svg {
+  flex: none;
+}
+.pearl .sidebar .railbottom .icon-button {
+  border: none;
+  background: none;
+}
+.pearl .topbar {
+  padding: 0 21px 0 var(--gap);
+  background: var(--glass);
+  border: 0;
+  border-radius: 0 32px 0 0;
+  box-shadow: none;
+  gap: 20px;
+}
+.pearl .topbar .global-search-wrap {
+  flex: 1;
+  max-width: 660px;
+  min-width: 0;
+  margin-right: auto;
+}
+.pearl:has(.desk) .topbar .global-search-wrap {
+  margin-left: auto;
+}
+.pearl .topbar .global-search,
+.pearl dialog .search-input {
+  min-height: 46px;
+  font-size: 15px;
+  border-radius: 30px;
+  background: var(--surface);
+  box-shadow:
+    inset 0 2px 5px #72524112,
+    0 1px var(--lip);
+  border: 1px solid var(--strong-line);
+}
+.pearl .global-shortcut {
+  border-radius: 8px;
+  right: 10px;
+}
+.pearl .top-actions {
+  gap: 10px;
+  flex: none;
+}
+.pearl .topbar :is(.theme-toggle, .ask-tez, .profile-trigger),
+.pearl .mobile-drawer .brand-row button {
+  height: 42px;
+  min-width: 42px;
+  border-radius: 30px;
+  background: var(--key);
+  box-shadow: var(--lift-key);
+  color: var(--ink);
+  border: 0;
+}
+.pearl .topbar .ask-tez {
+  padding: 0 13px;
+  font:
+    600 14px "Inter Variable",
+    sans-serif;
+}
+.pearl .ask-tez .stars {
+  color: var(--accent);
+}
+body .pearl .topbar .coffee-nav,
+body .pearl .pearl-foot .coffee-nav,
+body .pearl .coffee-strip .coffee-nav,
+body .pearl .site-footer .coffee-footer {
+  background: linear-gradient(#fff1c7, #ffdb8d);
+  color: #49250a;
+  border-radius: 40px;
+  border: 0;
+  box-shadow:
+    inset 0 1px 2px #fff9d8,
+    0 0 0 1px #9567072b,
+    0 2px 4px #59280215;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 15px;
+  min-height: 42px;
+  font-weight: 650;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.pearl .coffee-nav .coffee-brand-logo {
+  height: 23px;
+  width: 17px;
+}
+.pearl .topbar .coffee-top-v3 span {
+  display: inline;
+}
+.pearl .desk .coffee-strip {
+  margin: 0 0 13px;
+  padding: 0;
+}
+body .pearl .coffee-strip .coffee-nav {
+  height: 36px;
+  min-height: 36px;
+}
+.pearl .desk {
+  row-gap: 18px;
+}
+.pearl .desk .launchpad.hero:has(.hero2) {
+  padding: 0;
+  border-radius: 26px;
+  overflow: hidden;
+  border: 1px solid var(--lip);
+  box-shadow: var(--pearl-shadow);
+  background:
+    radial-gradient(
+      ellipse at 86% 94%,
+      light-dark(#f7d5c4, #512c20),
+      transparent 56%
+    ),
+    linear-gradient(118deg, var(--glass-hi) 15%, var(--glass-low) 100%);
+  container-type: inline-size;
+}
+.pearl .desk .launchpad.hero:has(.hero2)::before,
+.pearl .desk .hero2::after {
+  display: none;
+}
+.pearl .desk .hero .hero2 {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0;
+  width: 100%;
+  min-height: clamp(250px, 18.5vw, 340px);
+  padding: 24px 0 24px clamp(20px, 5cqw, 46px);
+  text-align: left;
+}
+.pearl .desk .hero2::before {
+  content: "";
+  position: absolute;
+  width: 65%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  right: -13%;
+  top: -22%;
+  border: 1px solid var(--lip);
+  box-shadow:
+    0 0 0 32px #fff1,
+    0 0 0 33px var(--lip),
+    0 0 0 74px #fff1,
+    0 0 0 75px var(--lip);
+  z-index: -2;
+  background: transparent;
+}
+.pearl .desk .hero2 h1 {
+  font:
+    725 clamp(28px, 5.85cqw, 64px)/1.07 "Inter Variable",
+    sans-serif;
+  letter-spacing: -0.071em;
+  margin: 0;
+  color: var(--ink);
+  max-width: none;
+}
+.pearl .desk .hero2 h1 span {
+  color: #ed380f;
+}
+.pearl .desk .hero2 > p:first-of-type {
+  font-size: clamp(14px, 2.08cqw, 19px);
+  margin: 12px 0 26px;
+  color: var(--muted);
+  max-width: 50%;
+  line-height: 1.45;
+  letter-spacing: -0.025em;
+}
+.pearl .desk .hero2 .uploadbar {
+  margin: 0;
+  gap: 12px;
+}
+.pearl .hero2 .home-drop-support {
+  margin: 20px 0 0;
+  padding: 0;
+  font-size: 13px;
+  color: var(--muted);
+  max-width: 53%;
+  background: none;
+  border: none;
+  gap: 6px;
+  font-weight: 505;
+}
+.pearl .desk .hero2 .artbutton {
+  position: absolute;
+  inset: 50% -2% auto auto;
+  width: min(53%, 460px);
+  height: auto;
+  aspect-ratio: 980/613;
+  transform: translateY(-50%);
+  pointer-events: auto;
+  z-index: 0;
+}
+.pearl .desk .hero2 .artbutton img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: none;
+}
+.pearl .desk .hero2 .artbutton .folder-hit {
+  position: absolute;
+  border-radius: 12px;
+  width: auto;
+  height: auto;
+}
+.pearl .artbutton .folder-hit.hit-pdf-merge {
+  inset: 10% 49% 52% 11%;
+}
+.pearl .artbutton .folder-hit.hit-photo-editor {
+  inset: 10% 10% 52% 53%;
+}
+.pearl .artbutton .folder-hit.hit-hex-color-picker {
+  inset: 49% 12% 15% 64%;
+}
+.pearl .artbutton .folder-hit.hit-bench {
+  inset: 49% 36% 11% 14%;
+}
+.pearl .desk .hero.is-dragging {
+  outline: 3px solid var(--accent);
+}
+.pearl .quick-tools .fasthead {
+  margin: 0 0 14px;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.pearl .desk :is(.fasthead, .section-head) h2 {
+  font:
+    700 22px/1.2 "Inter Variable",
+    sans-serif;
+  letter-spacing: -0.048em;
+}
+.pearl .quick-tools .pearl-all {
+  order: 3;
+}
+.pearl .quick-tools .switcher {
+  margin-left: auto;
+}
+.pearl .quick-tools .fastgrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.pearl .quick-tools .fastcard {
+  border-radius: 20px;
+  background: linear-gradient(150deg, var(--glass-hi), var(--glass-low));
+  border: 0;
+  box-shadow: var(--pearl-shadow);
+  min-height: 0;
+  overflow: visible;
+}
+.pearl .quick-tools .fastcard .toolbtn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 10px;
+  min-width: 0;
+  width: 100%;
+  min-height: clamp(98px, 6.65vw, 120px);
+  height: 100%;
+  padding: 12px 5px;
+}
+.pearl .fastcard .toolbtn b {
+  font-size: 14px;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  font-weight: 595;
+  display: block;
+  white-space: normal;
+}
+.pearl .fastcard .toolbtn small {
+  display: none;
+}
+.pearl .fastcard .quickstar {
+  position: absolute;
+  right: 3px;
+  top: 3px;
+  left: auto;
+  bottom: auto;
+  width: 27px;
+  height: 27px;
+  background: none;
+}
+.pearl .fastcard .quickstar svg {
+  width: 15px;
+}
+.pearl .fastcard .actionglyph {
+  width: 47px;
+  height: 47px;
+  display: grid;
+  border-radius: 14px;
+}
+.pearl .fastcard .actionglyph svg {
+  width: 26px;
+  height: 26px;
+}
+.pearl .actionglyph.g-photo-editor {
+  background: linear-gradient(145deg, #62a69a, #157865 75%);
+}
+.pearl .actionglyph.g-video-editor,
+.pearl .actionglyph.g-qr-code {
+  background: linear-gradient(145deg, #685e69, #28222c 75%);
+}
+.pearl .actionglyph.g-invoice-maker {
+  background: linear-gradient(145deg, #81a5dc, #3867b4 75%);
+}
+.pearl .actionglyph.g-hex-color-picker {
+  background: conic-gradient(
+    #fe6535,
+    #f9af39,
+    #43b08c,
+    #477ecb,
+    #b454a3,
+    #fe6535
+  );
+}
+.pearl .actionglyph.g-recall-practice {
+  background: linear-gradient(145deg, #ecad68, #b75b14 75%);
+}
+.pearl .actionglyph:is(.g-pdf-editor, .g-pdf-merge) {
+  background: linear-gradient(145deg, #ff8163, #d63414 75%);
+}
+@media (max-width: 1479px) {
+  body .pearl .topbar .coffee-top-v3 {
+    padding: 0;
+    width: 42px;
+  }
+  .pearl .topbar .coffee-top-v3 span {
+    display: none;
+  }
+}
+@media (max-width: 1230px) {
+  .pearl.nx {
+    --gap: 14px;
+    --rail: 205px;
+  }
+  .pearl .sidebar .brand-row {
+    padding: 0 9px;
+  }
+  .pearl .sidebar .wordmark {
+    font-size: 24px;
+  }
+  .pearl .sidebar .nav-link {
+    padding: 8px;
+    gap: 8px;
+    font-size: 14px;
+  }
+  .pearl .sidebar nav {
+    padding-inline: 7px;
+  }
+  .pearl .quick-tools .fastgrid {
+    gap: 9px;
+  }
+  .pearl .fastcard .toolbtn b {
+    font-size: 13px;
+  }
+}
+@media (min-width: 961px) {
+  .pearl.nx.is-collapsed {
+    --rail: 84px;
+  }
+  .pearl.is-collapsed .sidebar .railbottom {
+    display: none;
+  }
+  .pearl.is-collapsed .sidebar .pearl-foot .nav-link {
+    padding: 0;
+    justify-content: center;
+  }
+  .pearl.is-collapsed .sidebar .pearl-foot .nav-link span {
+    display: none;
+  }
+}
+@media (max-width: 960px) {
+  .shell.nx.pearl {
+    --bar: 68px;
+    --edge: 10px;
+    --rail: 0px;
+  }
+  html body .shell.pearl .workspace {
+    padding-inline: 14px;
+  }
+  .pearl .topbar {
+    padding: 0 15px;
+    border-radius: 28px 28px 0 0;
+    gap: 9px;
+  }
+  .pearl .topbar .mobile-brand {
+    margin-right: auto;
+    font-size: 23px;
+    gap: 6px;
+  }
+  .pearl .topbar .global-search-wrap {
+    display: none;
+  }
+  .pearl .topbar .wordmark .noxtez-logo {
+    width: 30px;
+    height: 34px;
+  }
+  .pearl.nx .mobile-drawer[open] {
+    position: fixed;
+    inset: 10px auto 10px 10px;
+    margin: 0;
+    width: min(314px, calc(100vw - 48px));
+    max-width: none;
+    height: calc(100dvh - 20px);
+    max-height: none;
+    border-radius: 28px;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid var(--lip);
+  }
+  .pearl .mobile-drawer .drawer-body {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    background: var(--glass);
+    min-height: 0;
+  }
+  .pearl .drawer-body .brand-row {
+    height: 66px;
+    min-height: 66px;
+    padding: 0 16px;
+  }
+  .pearl .drawer-body .wordmark {
+    font-size: 23px;
+  }
+  .pearl .mobile-drawer nav {
+    flex: 1;
+    padding: 0 12px;
+    gap: 2px;
+  }
+  .pearl .mobile-drawer nav .nav-link {
+    font-size: 15px;
+    min-height: 42px;
+  }
+  .pearl .bottomnav {
+    display: flex;
+    align-items: center;
+    justify-content: space-evenly;
+    position: fixed;
+    inset: auto 12px max(10px, env(safe-area-inset-bottom));
+    max-width: 510px;
+    width: auto;
+    height: 65px;
+    margin: auto;
+    border-radius: 35px;
+    background: var(--glass);
+    border: 1px solid var(--lip);
+    box-shadow: 0 5px 20px #39241330;
+    backdrop-filter: blur(20px);
+    padding: 0;
+    gap: 0;
+  }
+  .pearl .bottomnav a {
+    font-size: 11px;
+    padding: 0;
+    width: 52px;
+    flex: none;
+    min-width: 0;
+  }
+  .pearl .bottomnav a[aria-current="page"] {
+    color: var(--accent);
+    background: none;
+  }
+  .pearl .bottomnav button {
+    background: var(--hot);
+    box-shadow: var(--shine);
+    border-radius: 50%;
+    border: 0;
+    width: 48px;
+    height: 48px;
+    min-height: 0;
+    padding: 0;
+    color: white;
+  }
+  .pearl .site-footer {
+    padding-bottom: calc(94px + env(safe-area-inset-bottom));
+  }
+  .pearl .search-dialog {
+    margin: auto auto max(10px, env(safe-area-inset-bottom));
+    width: min(95vw, 540px);
+    border-radius: 26px;
+    max-height: 85dvh;
+  }
+  .pearl.nx:has(.tez-orb) .bottomnav {
+    padding: 0;
+  }
+  .pearl .bottomnav button {
+    flex: none;
+  }
+  .pearl .tez-orb {
+    bottom: calc(84px + env(safe-area-inset-bottom));
+    right: 15px;
+  }
+  .pearl:has(.desk, .tool-heading) .tez-orb {
+    display: none;
+  }
+  .pearl .bottomnav > * {
+    flex-direction: column;
+    gap: 4px;
+    justify-content: center;
+    min-height: 44px;
+    line-height: 1.1;
+  }
+  .pearl .bottomnav svg {
+    width: 21px;
+    height: 21px;
+  }
+}
+@container (max-width:590px) {
+  .pearl .desk .hero .hero2 {
+    min-height: 225px;
+    padding: 16px 0 16px 16px;
+  }
+  .pearl .desk .hero2 .artbutton {
+    width: 53%;
+    right: -4%;
+  }
+  .pearl .desk .hero2 > p:first-of-type {
+    margin: 10px 0 20px;
+  }
+  .pearl .desk .hero2 .uploadbar {
+    gap: 8px;
+  }
+}
+@container (max-width:464px) {
+  .pearl .desk .hero .hero2 {
+    min-height: 223px;
+    padding: 23px 15px 14px;
+    justify-content: flex-start;
+    align-items: flex-start;
+  }
+  .pearl .desk .hero2 h1 {
+    font-size: clamp(20px, 6.8cqw, 31px);
+  }
+  .pearl .desk .hero2 > p:first-of-type {
+    margin: 8px 0 0;
+    font-size: 13px;
+    max-width: 47%;
+    min-height: 65px;
+  }
+  .pearl .desk .hero2 .artbutton {
+    width: min(56%, 196px);
+    right: max(-5%, calc(22% - 105px));
+    top: 62px;
+  }
+  .pearl .desk .hero2 .uploadbar {
+    display: flex;
+    align-self: stretch;
+    margin-top: 12px;
+    gap: 10px;
+  }
+  .pearl .desk .hero2 .uploadbar button {
+    flex: 1;
+  }
+  .pearl .desk .hero2 .uploadbar .button-primary {
+    flex: 1.38;
+  }
+  .pearl .hero2 .home-drop-support {
+    margin: 13px auto 0;
+    max-width: 100%;
+    align-self: center;
+  }
+}
+@media (max-width: 540px) {
+  .shell.nx.pearl {
+    --edge: 6px;
+  }
+  html body .shell.nx.pearl {
+    border-radius: 25px;
+  }
+  html body .shell.pearl .workspace {
+    padding-inline: 10px;
+  }
+  .pearl .topbar {
+    gap: 5px;
+    padding: 0 10px;
+  }
+  .pearl .topbar .mobile-brand {
+    font-size: 21px;
+    min-width: 0;
+    gap: 6px;
+  }
+  .pearl .topbar .mobile-menu {
+    width: 36px;
+    min-width: 0;
+  }
+  .pearl .topbar .top-actions {
+    gap: 8px;
+  }
+  body
+    .pearl
+    .topbar
+    .top-actions
+    :is(.ask-tez, .theme-toggle, .profile-trigger, .coffee-top-v3) {
+    width: 39px;
+    height: 39px;
+    min-height: 39px;
+    min-width: 39px;
+    padding: 0;
+  }
+  .pearl .desk {
+    row-gap: 13px;
+  }
+  body .pearl .coffee-strip .coffee-nav {
+    font-size: 12px;
+    padding: 0 12px;
+    height: 32px;
+    min-height: 32px;
+  }
+  .pearl .quick-tools .fastgrid {
+    gap: 7px;
+  }
+  .pearl .quick-tools .fasthead {
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .pearl .desk :is(.fasthead, .section-head) h2 {
+    font-size: 19px;
+  }
+  .pearl .fasthead .tog span {
+    display: none;
+  }
+  .pearl .quick-tools .fastcard .toolbtn {
+    justify-content: flex-start;
+    padding: 12px 3px 9px;
+    gap: 7px;
+    min-height: 96px;
+  }
+  .pearl .fastcard .toolbtn b {
+    font-size: 12px;
+  }
+  .pearl .fastcard .actionglyph {
+    width: 40px;
+    height: 40px;
+  }
+  .pearl .fastcard .actionglyph svg {
+    width: 22px;
+    height: 22px;
+  }
+  .pearl .quick-tools .fastcard {
+    border-radius: 15px;
+  }
+  .pearl .fastcard .quickstar {
+    width: 24px;
+    height: 24px;
+    right: -2px;
+    top: -2px;
+  }
+  .pearl .fastcard .quickstar svg {
+    width: 13px;
+  }
+}
+@media (max-width: 367px) {
+  .pearl .topbar .mobile-brand {
+    font-size: 18px;
+    gap: 4px;
+  }
+  .pearl .topbar .mobile-menu {
+    width: 30px;
+  }
+  .pearl .topbar .wordmark .noxtez-logo {
+    width: 25px;
+  }
+  .pearl .topbar .top-actions {
+    gap: 4px;
+  }
+  body
+    .pearl
+    .topbar
+    .top-actions
+    :is(.ask-tez, .theme-toggle, .profile-trigger, .coffee-top-v3) {
+    width: 35px;
+    height: 35px;
+    min-height: 35px;
+    min-width: 35px;
+  }
+  .pearl .fastcard .toolbtn b {
+    font-size: 11px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="1"]) .pearl .mobile-drawer[open] {
+    animation: pearl-slide 0.28s cubic-bezier(0.19, 0.9, 0.32, 1);
+  }
+  html:not([data-motion="1"]) .pearl .hero2 .artbutton {
+    transition: transform 0.4s cubic-bezier(0.22, 0.82, 0.28, 1.3);
+  }
+  @media (hover: hover) {
+    html:not([data-motion="1"]) .pearl .hero2 .artbutton:hover {
+      transform: translateY(-51%) rotate(-3deg) scale(1.035);
+    }
+  }
+}
+@keyframes pearl-slide {
+  from {
+    opacity: 0.6;
+    transform: translateX(-95%);
+  }
+}

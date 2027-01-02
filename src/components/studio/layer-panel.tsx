@@ -1,5 +1,6 @@
 import { Color, Range } from "./common";
 import { newOverlay, type Overlay } from "@/engine/overlay";
+import { MoveUp, MoveRight, Maximize } from "lucide-react";
 
 type Props = {
   layers: Overlay[];
@@ -10,6 +11,7 @@ type Props = {
   start: number;
   end: number;
   time: number;
+  preview?: (start: number) => void;
 };
 export function LayerPanel({
   layers,
@@ -20,6 +22,7 @@ export function LayerPanel({
   start,
   end,
   time,
+  preview,
 }: Props) {
   const i = layers.findIndex((l) => l.id === active);
   const layer = layers[i];
@@ -190,6 +193,56 @@ export function LayerPanel({
           />
           {duration > 0 && (
             <>
+              <strong>Motion</strong>
+              <div className="motion-picks">
+                {(
+                  [
+                    ["Drift", MoveRight],
+                    ["Zoom", Maximize],
+                    ["Rise", MoveUp],
+                  ] as const
+                ).map(([name, Icon]) => (
+                  <button
+                    type="button"
+                    key={name}
+                    aria-pressed={layer.entrance === name}
+                    onClick={() => {
+                      const entrance =
+                        layer.entrance === name ? undefined : name;
+                      patch({ entrance });
+                      if (entrance) preview?.(layer.from);
+                    }}
+                  >
+                    <Icon size={21} />
+                    {name}
+                  </button>
+                ))}
+              </div>
+              {layer.entrance && (
+                <svg
+                  className="motion-curve"
+                  role="img"
+                  aria-label="Ease out curve"
+                  viewBox="0 0 200 65"
+                >
+                  <path
+                    d="M5 60C68.33 5 131.67 5 195 5"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    fill="none"
+                  />
+                  {[0, 0.25, 0.5, 0.75, 1].map((t) => (
+                    <circle
+                      key={t}
+                      cx={5 + 190 * t}
+                      cy={5 + 55 * (1 - t) ** 3}
+                      r="3.5"
+                      fill="var(--surface)"
+                      stroke="currentColor"
+                    />
+                  ))}
+                </svg>
+              )}
               <strong>Animation · source seconds</strong>
               {(time < layer.from || time > layer.until) && (
                 <small>Outside this layer’s time range.</small>

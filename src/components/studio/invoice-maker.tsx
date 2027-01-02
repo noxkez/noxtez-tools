@@ -1,5 +1,6 @@
 "use client";
 import {useRef,useState,type FormEvent} from "react";
+import {Box,Users,Building2,Wallet,FileText,SwatchBook} from "lucide-react";
 import {blankInvoiceItem,invoiceCurrencies,validateInvoice,type InvoiceDetails,type InvoiceItem} from "@/engine/invoice-maker";
 import {createInvoiceDraft,invoiceDetailLimits,invoiceItemLimits,openInvoiceDraft} from "@/engine/invoice-draft";
 import {invoiceDocument} from "./invoice-pdf";
@@ -26,6 +27,14 @@ function initial(){
  return {...Object.fromEntries(Object.keys(fields).map(key=>[key,""])),currency:"USD"} as InvoiceDetails;
 }
 export default function InvoiceMaker(){
+ const [ink,setInk]=useState("#c93211");
+ const [face,setFace]=useState<"serif"|"sans-serif">("serif");
+ const studio=useRef<HTMLDivElement>(null);
+ function locate(section:string){
+   const el=studio.current?.querySelector<HTMLElement>('[data-bill="'+section+'"]');
+   el?.scrollIntoView({block:"start"});
+   el?.querySelector<HTMLElement>("input,textarea,button")?.focus({preventScroll:true});
+ }
  const [details,setDetails]=useState(initial);
  const [items,setItems]=useState<InvoiceItem[]>(()=>[blankInvoiceItem()]);
  const [preview,setPreview]=useState<ReturnType<typeof invoiceDocument>>();
@@ -78,12 +87,17 @@ export default function InvoiceMaker(){
   setBusy(true);setError("");setStatus("Creating PDF…");
   try{
    const {makeInvoicePdf}=await import("./invoice-pdf");
-   const file=await makeInvoicePdf(details,items);
+   const file=await makeInvoicePdf(details,items,{ink,face});
    const name=details.number.replace(/[^\p{L}\p{N}_-]/gu,"_").slice(0,80)||"invoice";
    save("invoice-"+name+".pdf",file);setStatus("PDF ready to save.");
   }catch(err){setError(errorText(err));setStatus("");}finally{setBusy(false);}
  }
- return <div className="visual-settings" style={{minWidth:0}}>
+ return <div className="visual-settings bill-studio" ref={studio}>
+  <nav aria-label="Invoice sections" className="bill-links">
+    {([["Details",FileText],["From",Building2],["Client",Users],["Items",Box],["Payment",Wallet],["Style",SwatchBook]] as const).map(([name,Icon])=>
+      <button key={name} type="button" onClick={()=>locate(name)}><Icon size={22}/>{name}</button>)}
+  </nav>
+  <div className="bill-input visual-settings">
   <p>Build a detailed invoice on this device. You choose the tax and discount rates. This tool does not verify tax rules, send invoices, or collect payments.</p>
   <div className="button-row">
    <button type="button" className="button button-outline" disabled={opening} onClick={()=>inputFile.current?.click()}>{opening?"Opening draft…":"Open invoice draft (JSON)"}</button>
@@ -94,29 +108,54 @@ export default function InvoiceMaker(){
   </div>
   <p>Draft files can contain customer and payment details. They stay on this device unless you share them.</p>
   <form onSubmit={review} className="visual-settings">
-   {groups.map(([title,keys])=><fieldset key={title} style={{minWidth:0}}>
+   {groups.map(([title,keys],i)=><fieldset key={title} data-bill={["Details","From","Client"][i]} style={{minWidth:0}}>
     <legend>{title}</legend><div style={grid}>{keys.map(field)}</div>
    </fieldset>)}
    <h2>Line items</h2>
-   {items.map((item,index)=><fieldset key={index} style={{minWidth:0}}>
+   {items.map((item,index)=><fieldset key={index} data-bill="Items" style={{minWidth:0}}>
     <legend>Item {index+1}</legend><div style={grid}>
      {(Object.keys(itemFields) as (keyof InvoiceItem)[]).map(key=><label className="field" key={key}>{itemFields[key]}<input maxLength={invoiceItemLimits[key]} required={["description","quantity","rate"].includes(key)} inputMode={["quantity","rate","discount","tax"].includes(key)?"decimal":"text"} value={item[key]} onChange={e=>{const value=e.target.value;change();setItems(old=>old.map((entry,i)=>i===index?{...entry,[key]:value}:entry));}}/></label>)}
     </div>
     {items.length>1&&<button type="button" className="button button-outline" onClick={()=>{change();setItems(old=>old.filter((_,i)=>i!==index));}}>Remove item {index+1}</button>}
    </fieldset>)}
    <button type="button" className="button button-outline" disabled={items.length>=50} onClick={()=>{change();setItems(old=>[...old,blankInvoiceItem()]);}}>Add item</button>
-   <fieldset style={{minWidth:0}}><legend>Payment and notes</legend><div style={grid}>{field("terms")}{field("notes")}</div></fieldset>
+   <fieldset data-bill="Payment" style={{minWidth:0}}><legend>Payment and notes</legend><div style={grid}>{field("terms")}{field("notes")}</div></fieldset>
    <p>Each line rounds the subtotal, then the discount, then tax on the discounted amount. The invoice totals add the rounded lines.</p>
    {totals&&<p><b>Amount due: {details.currency} {totals.money(totals.total)}</b></p>}
    <div className="button-row"><button type="submit" className="button button-primary">Preview invoice</button></div>
   </form>
   {error&&<p className="form-error" role="alert">{error}</p>}
   {status&&<p role="status">{status}</p>}
+  </div>
+  <div className="bill-output">
+   <article aria-label="Live invoice" className="bill-sheet" style={{borderTopColor:ink}}>
+     <h2 style={{fontFamily:face,color:ink}}>{details.sender||"Your business"}</h2>
+     <small>{details.senderAddress}</small>
+     <div className="bill-line" style={{borderTopColor:ink}}><b>INVOICE</b><b>{details.number||"—"}</b></div>
+     <div className="bill-line"><div>Bill to<br/><strong>{details.customer||"Customer"}</strong></div>
+       <div>{details.issued && <p>Issued {details.issued}</p>}{details.due && <p>Due {details.due}</p>}</div></div>
+     <table><thead><tr><th>Item</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead>
+       <tbody>{items.map((item,i)=><tr key={i}><td>{item.description||"Item "+(i+1)}</td>
+       <td>{item.quantity}</td><td>{item.rate}</td><td>{totals?totals.money(totals.lines[i].total):"—"}</td></tr>)}</tbody>
+     </table>
+     <div className="bill-line" style={{borderTopColor:ink}}><b>Total</b><strong>{details.currency} {totals?totals.money(totals.total):"—"}</strong></div>
+     <p>{details.terms}</p><small>{details.notes}</small>
+   </article>
+   <div className="bill-style" data-bill="Style">
+     <h3>Design</h3>
+     <div className="mode-options">{(["serif","sans-serif"] as const).map(font=>
+       <button key={font} type="button" aria-pressed={face===font} style={{fontFamily:font}} onClick={()=>setFace(font)}>{font==="serif"?"Classic":"Modern"}</button>)}</div>
+     <h4>Ink color</h4>
+     <div className="bill-ink">{Object.entries({Ember:"#c93211",Graphite:"#272322",Ocean:"#1d477d",Forest:"#146353",Plum:"#753155"}).map(([name,value])=>
+      <button key={name} type="button" aria-label={name} title={name} aria-pressed={ink===value} style={{background:value}} onClick={()=>setInk(value)}/>)}</div>
+     <small>Style applies to PDF and print. The draft stores invoice data only.</small>
+   </div>
+  </div>
   {preview&&<section aria-label="Invoice preview" style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>
    {preview.map((block,index)=><section key={index}><h3>{block.title}</h3>{block.text.map((text,i)=><p key={i}>{text}</p>)}</section>)}
    <button type="button" className="button button-primary" disabled={busy} onClick={()=>void download()}>{busy?"Creating PDF…":"Download invoice PDF"}</button>
     <button type="button" className="button button-outline" onClick={()=>{
-    try{printInvoice(preview);setError("");}catch(err){setError(errorText(err));}
+    try{printInvoice(preview,{ink,face});setError("");}catch(err){setError(errorText(err));}
    }}>Print / Save as PDF</button>
    <button type="button" className="button button-outline" onClick={()=>{
     const record={schemaVersion:1,details,items,amountDue:totals?.money(totals.total)??null};

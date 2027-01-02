@@ -8,6 +8,7 @@ import {
   destinationMetadata,
   jsonLd,
   breadcrumbs,
+  relatedTools,
 } from "../src/lib/seo";
 import {
   catalogPaths,
@@ -15,6 +16,19 @@ import {
   destinations,
   tagline,
 } from "../src/lib/public-pages";
+
+test("published categories remain traversable after tools are hidden", () => {
+  const published = tools.filter((_, i) => i % 3 === 0);
+  const ids = new Set(published.map(tool => tool.id));
+  for (const category of categories) {
+    const group = published.filter(tool => tool.category === category.id);
+    group.forEach((tool, i) => {
+      const links = relatedTools(tool, published);
+      assert.ok(links.every(item => item.id !== tool.id && ids.has(item.id)));
+      if (group.length > 1) assert.ok(links.includes(group[(i + 1) % group.length]));
+    });
+  }
+});
 
 test("each published destination gets one absolute share URL and a distinct card", () => {
   const paths = catalogPaths(tools, true);

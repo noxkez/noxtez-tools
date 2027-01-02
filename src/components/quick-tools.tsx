@@ -1,7 +1,14 @@
 "use client";
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { Check, ChevronDown, History, Star, Zap } from "lucide-react";
+import {
+  LayoutGrid,
+  Check,
+  ChevronDown,
+  History,
+  Star,
+  Zap,
+} from "lucide-react";
 import { useMemo, useRef } from "react";
 import { getCategory, highlights, toolPath } from "@/lib/catalog";
 import { toggleFavorite, usePersonal } from "@/lib/personal";
@@ -10,13 +17,19 @@ import { ActionGlyph } from "./action-glyph";
 
 const picks: Record<string, string[]> = {
   Popular: [
-    "pdf-merge",
-    "image-compress",
-    "hex-color-picker",
-    "json-format",
     "photo-editor",
-    "word-count",
+    "video-editor",
+    "invoice-maker",
+    "pdf-editor",
+    "recall-practice",
+    "pdf-merge",
+    "hex-color-picker",
     "qr-code",
+  ],
+  Essentials: [
+    "image-compress",
+    "json-format",
+    "word-count",
     "pdf-split",
     "password",
     "zip-create",
@@ -204,11 +217,18 @@ export function QuickTools({ featured }: { featured: string[] }) {
           : (picks[selected] ?? []);
   const shown = [...new Set(ids)]
     .flatMap((id) => byId.get(id) ?? [])
-    .slice(0, 12);
+    .slice(0, view === "Popular" && selected === "Popular" ? 8 : 12);
   return (
     <section className="quick-tools" aria-label="Quick actions">
       <div className="fasthead between">
         <h2>Quick actions</h2>
+        <Link
+          href="/tools"
+          className="button button-outline action-small pearl-all"
+        >
+          <LayoutGrid size={15} />
+          All tools
+        </Link>
         <div className="switcher">
           {selected && (
             <div
@@ -292,7 +312,13 @@ export function QuickTools({ featured }: { featured: string[] }) {
               >
                 <ActionGlyph tool={tool} />
                 <span>
-                  <b>{tool.title}</b>
+                  <b>
+                    {tool.id === "recall-practice"
+                      ? "Study cards"
+                      : tool.id === "qr-code"
+                        ? "QR code"
+                        : tool.title}
+                  </b>
                   <small id={"quick-hint-" + tool.id} aria-hidden="true">
                     {hint[tool.id] ?? getCategory(tool.category)?.name}
                   </small>

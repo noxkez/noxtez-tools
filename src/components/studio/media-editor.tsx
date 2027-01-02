@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { LayerPanel } from "./layer-panel";
 import { Filmstrip } from "./filmstrip";
+import { Histogram, LookStrip } from "./photo-feedback";
 import {
   initialLook,
   type Look,
@@ -100,6 +101,7 @@ export default function MediaEditor({
     [busy, setBusy] = useState(false),
     [progress, report] = useState(0);
   const [dimensions, dim] = useState({ width: 0, height: 0 });
+  const [photo, setPhoto] = useState<ImageBitmap>();
   const [format, choose] = useState("PNG"),
     [quality, setQuality] = useState(90),
     [factor, resize] = useState(100);
@@ -162,6 +164,7 @@ export default function MediaEditor({
           return;
         }
         image.current = source;
+        setPhoto(source);
         dim({ width: source.width, height: source.height });
       })().catch((e) => {
         if (!closed) warn(errorText(e));
@@ -336,6 +339,7 @@ export default function MediaEditor({
   return (
     <div
       className="creative"
+      data-medium={movie ? "video" : "photo"}
       onKeyDown={(event) => {
         if (
           event.defaultPrevented ||
@@ -373,6 +377,7 @@ export default function MediaEditor({
           disabled={busy}
           onClick={() => compareTo(!compare)}
         >
+            <Layers size={17} />
           {compare?"Show edits":"View original"}
         </button>
         <button disabled={busy} onClick={openFile}>
@@ -489,8 +494,12 @@ export default function MediaEditor({
             />
             {!w && !issue && <span role="status">Preparing preview…</span>}
           </div>
-          {movie && (
-            <fieldset className="timeline" disabled={!duration || busy}>
+            {!movie && photo && section !== "Looks" && (
+              <LookStrip image={photo} presets={presets} values={look.values} disabled={busy}
+                apply={values => {compareTo(false);adjust({values,mono:0,vignette:0})}}/>
+            )}
+            {movie && (
+              <fieldset className="timeline" disabled={!duration || busy}>
               <div className="visual-row">
                 <button
                   type="button"
@@ -635,12 +644,18 @@ export default function MediaEditor({
               update={(layers, key) => adjust({ layers }, key)}
               duration={duration}
               time={position}
+              preview={from=>{
+                if(!video.current || from>=end)return;
+                jump(Math.max(start,from));
+                if(video.current.paused)void togglePlay();
+              }}
               start={start}
               end={end}
             />
           )}
           {section === "Adjust" && (
             <>
+              {!movie && photo && <Histogram source={canvas} revision={view}/>}
               {options.map((name, i) => (
                 <Range
                   key={name}
