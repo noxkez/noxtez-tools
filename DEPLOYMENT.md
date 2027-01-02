@@ -41,8 +41,6 @@ session, and moderation data. The binding is selected before the direct
 `DATABASE_URL` fallback; local development still uses the existing adapter.
 The actual database password stays in Cloudflare's encrypted configuration.
 Keep `keep_vars` enabled in Wrangler to retain dashboard-managed owner/auth
-variables. Cloudflare Workers Builds uses its existing `pnpm run build`
-command; the Wrangler custom build then packages that standalone output with
-OpenNext. Deploying does not require a database migration. Verify
+variables. Cloudflare Workers Builds uses `pnpm exec opennextjs-cloudflare build` to build and package Next.js, then `pnpm exec opennextjs-cloudflare deploy` to deploy the compiled worker. Deploying does not require a database migration. Verify
 `/api/health` returns HTTP 200 and `database: "ready"` and inspect the
 sanitized health log for the `hyperdrive` adapter.

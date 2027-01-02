@@ -11,6 +11,5 @@
   "hyperdrive": [
     { "binding": "NOXTEZ_HYPERDRIVE", "id": "d7ec1cb666d148cc8e5b2f5e2bedd840" }
   ],
-  "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": true } },
-  "build": { "command": "pnpm exec opennextjs-cloudflare build --skipNextBuild" }
+  "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": true } }
 }
